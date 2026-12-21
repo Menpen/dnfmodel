@@ -40,7 +40,8 @@ SCRIPTS = [
     "dnfmodel/__init__.py", "dnfmodel/__main__.py", "dnfmodel/cli.py", "dnfmodel/common.py", "dnfmodel/brief.py",
     "dnfmodel/status.py", "dnfmodel/history.py", "dnfmodel/export.py", "dnfmodel/doctor.py", "dnfmodel/secrets.py",
     "dnfmodel/audio.py", "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
-    "dnfmodel/motion.py",
+    "dnfmodel/motion.py", "dnfmodel/support.py", "dnfmodel/portrait.py", "dnfmodel/matte.py", "dnfmodel/continuity.py",
+    "dnfmodel/seal.py", "dnfmodel/baseline.py",
     # Command modules registered by cli.COMMAND_MODULES (an uncommitted draft must never ship just because it exists).
     "dnfmodel/stage.py", "dnfmodel/repair.py", "dnfmodel/classdb.py", "dnfmodel/boards.py", "dnfmodel/efficiency.py",
     "dnfmodel/media.py", "dnfmodel/followup.py",

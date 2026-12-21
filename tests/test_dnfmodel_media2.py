@@ -297,7 +297,7 @@ class PlayerAudioTests(Base):
         self.assertEqual((r["type"], r["container"], r["readable"], r["game_format"]), ("audio", "wav", True, False))
         self.assertIn("Ogg Vorbis", "".join(r["steps"]))
         junk = self.base / "录音.amr"
-        junk.write_bytes(b"#!AMR\n" + bytes(range(200)))
+        junk.write_bytes(b"invalid audio file")  # AMR header + arbitrary bytes can decode as speech on newer PyAV
         r = self.media_json("probe", str(junk))
         self.assertFalse(r["readable"])
         self.assertIn("WAV", r["fix"])
@@ -309,7 +309,7 @@ class PlayerAudioTests(Base):
     def test_without_ffmpeg_unreadable_audio_and_encoding_say_what_to_do(self):
         env = dict(PATH=SYSTEM_PATH, LOCALAPPDATA=str(self.base / "没有 本地"), DNFMODEL_FFMPEG="")
         junk = self.base / "录音.amr"
-        junk.write_bytes(b"#!AMR\n" + bytes(range(200)))
+        junk.write_bytes(b"invalid audio file")  # AMR header + arbitrary bytes can decode as speech on newer PyAV
         r = self.run_cli("audio", "import", "testchar", str(junk), "--slot", "ft_1punch", ok=False, env=env)
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("Traceback", r.stderr)

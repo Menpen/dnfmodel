@@ -484,6 +484,9 @@ def cmd_pilot(a):
     if a.action == "set":
         r = plan.set_pilot(design, a.clip or (), [int(x) for part in (a.slots or []) for x in _slots(part)], a.source)
         return emit(r, a.json, f"小样定为：{'、'.join(r['actions']) or '指定帧'}，共 {len(r['slots'])} 帧。")
+    if a.action == "review":
+        r = plan.review_pilot(design, a.note or "")
+        return emit(r, a.json, "已记录本版小样连播复审。玩家确认后再登记批准。")
     if a.action == "approve":
         r = plan.approve_pilot(design, a.note or "", a.source)
         unchecked = [s + 1 for s in plan.unverified_grips(design) if s in (r.get("pilot") or {}).get("slots", [])]
@@ -497,10 +500,15 @@ def cmd_pilot(a):
         r = plan.unlock(design, a.clip or ())
         return emit(r, a.json, "仍冻结：" + ("、".join(r) or "无"))
     info = plan.pilot(design)
+    note = ""
+    if info.get("four_required"):
+        note = (info["group_problem"] if info.get("group_problem")
+                else "已复审四组连播。" if info.get("reviewed") else "待复审四组连播。")
+        info["review_route"] = "/review#p=" + design + "&play=pilot"
     info["approved_actions"] = plan.approvals(design)
     info["complete_actions"] = plan.groups_complete(design)
     emit(info, a.json, f"小样：{'、'.join(info['actions'])}（{len(info['slots'])} 帧，{'已记录' if info['recorded'] else info['source']}）"
-                       f"{'，玩家已确认' if info['approved'] else ''}。已冻结：{'、'.join(info['approved_actions']) or '无'}。")
+                       f"{'，玩家已确认' if info['approved'] else ''}。已冻结：{'、'.join(info['approved_actions']) or '无'}。" + note)
 
 
 def cmd_sheet(a):
@@ -539,7 +547,8 @@ def cmd_sheet(a):
         print(f"按阶段建议的下一批：{'、'.join(context)} 第 {batches[0].get('frames_text', '')} 帧（{batches[0].get('reason', '')}）",
               file=sys.stderr)
     if a.action == "plan":
-        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot, context_actions=context)
+        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot, context_actions=context,
+                       mannequin=a.mannequin)
         text = (f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，第 {r.get('frames_text') or len(r['slots'])} 帧）：\n"
                 f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
         text += "".join(f"\n注意：{w}" for w in r.get("warnings") or []) + "".join(f"\n说明：{n}" for n in r.get("notes") or [])
@@ -1048,7 +1057,7 @@ def parser():
     sp.add_argument("project", nargs="?")
     sp = add("pilot", cmd_pilot, "小样用哪些动作、玩家是否确认、哪些动作已冻结")
     sp.add_argument("project")
-    sp.add_argument("action", nargs="?", default="show", choices=["show", "set", "approve", "approve-action", "unlock"])
+    sp.add_argument("action", nargs="?", default="show", choices=["show", "set", "review", "approve", "approve-action", "unlock"])
     sp.add_argument("--clip", action="append", help="动作名（clips.json 或小样参考里的名字），可重复")
     sp.add_argument("--slots", action="append", help="文件序号，如 9-12,151-158")
     sp.add_argument("--note")
@@ -1061,6 +1070,7 @@ def parser():
     sp.add_argument("--slots", action="append", help="文件序号，如 13-22")
     sp.add_argument("--batch", help="批次名（plan 生成，import 用同一个名字）")
     sp.add_argument("--cols", type=int)
+    sp.add_argument("--mannequin", action="store_true", help="plan：附加原生素体灰模作姿势图，保留原版对照。读取失败时整批用原版")
     sp.add_argument("--pilot", action="store_true", help="plan：把这些动作记为小样")
     sp.add_argument("--next", action="store_true", help="plan：按当前制作阶段建议的下一批（dnfmodel stage 里的第一批）")
     sp.add_argument("--order", help="import：图里人物从左到右、从上到下对应的文件序号，如 9,10,11,12")
@@ -1230,7 +1240,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media", "followup")
+COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup")
 
 
 def main(argv=None):

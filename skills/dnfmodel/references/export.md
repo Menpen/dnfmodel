@@ -1,5 +1,7 @@
 # 导出
 
+先按[全动作连播与返修前后核对](continuity.md)确定计划，修改后须复核完整素材序列、分组循环、角色身份与色盘。审核台使用「全动作连播」。
+
 玩家说“导出”“打包”“导出 NPK 和对比 GIF”时，一条 `dnfmodel export <ID>` 就够：它自己补跑过期的全装备握点检查、打包、回读校验和出 GIF，不用先手动重跑一遍。
 
 ```
@@ -37,3 +39,5 @@ dnfmodel export <ID> --list          以前的导出记录；“不是现在的�
 ## 发布包和高级选项
 
 `dnfmodel patch <ID> build` 是底层打包命令，同时生成对照页和带安装说明的发布压缩包（验收清单见 [kit/acceptance.md](kit/acceptance.md)）。指定装备、多武器、特效分享包见 [kit/targeted_release.md](kit/targeted_release.md)。
+
+需要保留可恢复版本、合并多职业补丁或搬到新磁盘时，按[封版与迁移](seal.md)执行。只打包本次选定且通过逐帧回读的成品。

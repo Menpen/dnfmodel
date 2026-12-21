@@ -86,6 +86,15 @@ skills/dnfmodel/                  ← Skills CLI 和 npm 都只发这个目录
 - 切入 IMG 帧数必须与原版相同；`video build` 会拒绝帧数不符并给出重新抽帧命令。
 - 打包版的 Node 启动器取 Python 自身路径时必须用 `-X utf8`，否则中文用户名下路径会乱码（已修复并测试）。
 
+## 0.5 的小样、基准与封版
+
+- `scripts/new_character.py` 给新工程写入 `pilot_policy=four`。`plan.resolve_four_groups` 用当前职业的整组分段定位休闲待机、战斗待机、走路和奔跑。运动检查保留独立的实际运动类型，例如悬浮跑仍按悬浮判断。缺少依据时返回 `missing_groups` 与 `group_problem`。旧工程不自动改分组。
+- `stage` 与 `sheet` 对四组小样、批次上限和玩家同意的后续范围作相同判断。固定画框连播从审核页 `play=pilot` 进入，整套复查使用 `play=all`。`pilot review` 保存观察和帧摘要，`pilot approve` 保存玩家依据。两者都要和当前画面匹配。
+- `baseline` 将玩家已认可的视觉参考保存在各设计的 `baseline/versions` 下。`index.json` 指向当前组合。生成、局部返修和审核台读取同一批引用，原图变动不会改写参考。详见[生产流程](../../skills/dnfmodel/references/production.md)。
+- `seal` 从当前设计构造独立精简副本，重新解码 NPK，对照含工作台手改的画面。互斥判定使用 NPK 文件名和包内条目。只有交付子目录面向安装，工程含原稿，清单按相对路径校验。迁移目标必须是新目录。`resume` 使用成品和 NPK 摘要判定当前版本，外观签收和玩家实机反馈单独保存。详见[封版与迁移](../../skills/dnfmodel/references/seal.md)。
+
+改动后除 Python 回归，还应执行 `node --test tests/test_dnfmodel_playall.cjs` 和 `npm pack --dry-run --json`。专项视觉夹具与人工标注只在本机验证，不随包分发。
+
 ## 改动约定
 
 - 新功能先找现有实现。确定性工作写成程序，判断性工作写进 references。

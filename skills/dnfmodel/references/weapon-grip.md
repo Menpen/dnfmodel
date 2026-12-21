@@ -40,3 +40,8 @@
 - 核实过的原版握点用 `dnfmodel sheet targets <ID> --set 9:236,324|262,314` 登记（世界坐标，两个点用 `|` 隔开）；确定没有可见握点用 `--none 30-33`。不要手改 `review_frames`。
 
 详细方法和松本乱菊的案例见 [motion-review.md](motion-review.md) 和 [kit/motion_review.md](kit/motion_review.md)。
+
+
+## 防止枪柄虚握
+
+看 grip-check 报告中的 thin_contact 和逐装备 contact。以每个握点为中心的 25×25 区域内，分别量原版、补丁与原装备独立图层的实际交叠。原版至少 24 格而新版只剩五分之一或更少就进人工复查。即便武器距离为 0 也可能只是指尖擦过。看枪柄落点、掌心、前后遮挡与前后帧，保留转枪途中真实的松手和悬浮，不得移动武器图层。阈值属于复查建议。

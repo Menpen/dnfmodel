@@ -43,7 +43,7 @@
 1. `dnfmodel motion <ID> --clip 跑步`（用实际动作名）：`support`（支撑和腾空）、`half_cycles`、`arm_swing`、`far_arm`、`feet_alternate`、`torso_lean`、`head_rhythm`、`torso_rhythm`、`jumps`、`seam`、`absolute`。
 2. 工作台空手慢放追两只手和两只脚，再叠武器原速播；外形差别大的装备都切一遍。
 3. `dnfmodel patch <ID> grip-check`。
-4. 小样阶段，跑步和待机一起交给玩家看（见 [production.md](../production.md)）。
+4. 小样阶段，跑步和休闲待机、战斗待机、走路连播交给玩家看（见 [production.md](../production.md)）。
 
 ## 返修策略
 

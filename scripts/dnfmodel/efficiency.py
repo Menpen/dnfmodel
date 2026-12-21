@@ -466,15 +466,16 @@ def _phases_class(name):
     groups = cs.groups_of(clip_list)
     data = {"class": skel.cls, "equipment": skel.equipment, "frames": skel.frames}
     rules = kmotion.load_rules()
-    fam = {a: kmotion.rules_for(a, data, rules)["family"] for a in groups}
-    idle = [a for a in groups if plans.IDLE.search(a) and not plans.NOT_IDLE.search(a)]
-    run = [a for a in groups if plans.RUN.search(a)]
-    p1a = ([idle[0]] if idle else []) + ([run[0]] if run else [])
+    fam = {a: kmotion.rules_for(a, data, rules, slots=groups[a])["family"] for a in groups}
+    picked = plans.resolve_four_groups(groups, data)
+    p1a = [g["action"] for g in picked]
+    gaps = ["需核实" + label for family, label in plans.PILOT_FAMILIES.items()
+            if not any(g["id"] == family for g in picked)]
     rest = [a for a in groups if a not in p1a]
     p1b = [a for a in rest if fam[a] in ("battle_idle", "walk", "jump", "idle", "run")]
     p2 = [a for a in rest if a not in p1b]
     slots = sorted(s for a in p1a for s in groups[a])
-    return groups, dict(phase1a=p1a, phase1b=p1b, phase2=p2), slots, [], row
+    return groups, dict(phase1a=p1a, phase1b=p1b, phase2=p2), slots, gaps, row
 
 
 def estimate(pid=None, cls=None, cap=None, dupes=None):
@@ -496,6 +497,10 @@ def estimate(pid=None, cls=None, cap=None, dupes=None):
         who = dict(project=None, target=crow["name"], frames=crow["frames"])
     else:
         raise UserError("要给工程名，或者 --class 职业名。")
+    if cls or (pid and data.get("pilot_policy") == "four"):
+        from . import plan as plans
+        lo_cap, hi_cap = min(lo_cap, plans.SHEET_LIMIT), min(hi_cap, plans.SHEET_LIMIT)
+
     def cost(sizes, phase):
         sizes = [n for n in sizes if n]
         lo = pack(sizes, hi_cap, keep_order=False) if sizes else 0
@@ -508,7 +513,7 @@ def estimate(pid=None, cls=None, cap=None, dupes=None):
     keys = ("sheets", "images", "todo_sheets", "todo_images")
     total = {k: [0, 0] for k in keys}
     total.update(frames=0, todo=0)
-    for phase, label in (("phase1a", "第一阶段·小样（待机和跑步）"), ("phase1b", "第一阶段·常用动作（战斗待机、走路、跳跃等）"),
+    for phase, label in (("phase1a", "第一阶段·小样"), ("phase1b", "第一阶段·其余常用动作"),
                          ("phase2", "第二阶段·其余动作")):
         actions = phases[phase]
         sizes = [len(groups[a]) for a in actions]

@@ -1,5 +1,7 @@
 # 制作流程：小样 → 常用动作 → 全套
 
+先按[全动作连播与返修前后核对](continuity.md)确定计划，修改后须复核完整素材序列、分组循环、角色身份与色盘。审核台使用「全动作连播」。
+
 ## 原理（只给你看）
 
 DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主骨架”（女鬼剑 246 帧、女枪手 143 帧、女法师 174 帧、女格斗家 136 帧……）。补丁把这些帧换成新角色，武器、时装等其他图层由游戏照常叠加。所以每一帧必须：
@@ -12,7 +14,7 @@ DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主�
 
 ## 省工的三条
 
-- **整张表出图。** 小样就是一张表（女格斗家：休闲待机 1–4 + 奔跑 18–25，共 12 格），后面每批也是一张 4–12 格的表，一次生成。不要逐帧出图。
+- **按组分批出表。** 四组小样可分多张表。新工程每批最多 12 帧，按返回的批次名导入。
 - **能并行就并行。** `dnfmodel stage <ID> --batches 3` 列出接下来几批。互不依赖的几批分别 `sheet plan <ID> --clip ... --batch <名字>`（名字不同），运行环境允许时同时出图，图回来后**逐批** `sheet import`。只要下一批时用 `sheet plan <ID> --next`。`dnfmodel efficiency todo <ID>` 说还剩哪些真正要画；`efficiency dupes <ID>` 列出原版重复或近似的帧，只当“可以同一底稿”的建议，不跳过任何姿势。
 - **不重测。** 原版测量（`classdb`、`motion --original`、`efficiency`）缓存在工作区 `kb/`，同职业的下一个角色直接复用。不加 `--refresh`，不自己写脚本量原版、切图或定坐标。
 
@@ -22,9 +24,9 @@ DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主�
 
 | 阶段 | 做什么 | 谁拍板 | 进入下一阶段的条件 |
 |---|---|---|---|
-| 小样 | 待机 + 跑步，带装备左右对照 | **玩家**看工作台 | 玩家说满意：`dnfmodel pilot <ID> approve --note "玩家原话"` |
+| 小样 | 休闲待机、战斗待机、走路、奔跑 | Agent 先复审连播，再交玩家 | 玩家认可后执行 `dnfmodel pilot <ID> approve --note "玩家原话"` |
 | 等决定 | 小样确认了，但玩家没说之后要不要全套 | 玩家 | 按 brief 的 `scope.after_pilot`：`full` 直接继续，`ask` 问一句，`stop` 停下 |
-| 常用动作 | 战斗待机、走路、普通跳跃（以及这个职业其他待机、跑步循环） | **Agent** 自查自修，做完一次性请玩家有空看（不阻塞） | 这些组都画好并自查过 |
+| 常用动作 | 跳跃和本职业其余高频动作 | Agent 自查自修 | 各组完成并复核 |
 | 其余动作 | 按姿势相似度分批画完全部动作 | Agent 自查自修 | 全部帧齐、全部检查过 |
 | 全套待看 | 玩家集中看一次全套，提意见 | 玩家 | 玩家要求导出 |
 | 已导出 | 见 [export.md](export.md) | | |
@@ -35,14 +37,14 @@ DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主�
 
 1. 环境检查、建工程、写需求和视觉设定（[setup.md](setup.md)、[interview.md](interview.md)、[character-design.md](character-design.md)）。图、职业、要求都给了就不访谈。先确认会话能出图。
 2. 加载职业指南：`references/professions/<职业ID>.md` 有就读它；没有就读 [professions/generic.md](professions/generic.md)，用 `dnfmodel classdb --project <ID>` 和 `dnfmodel motion <ID> --original` 看本机原版每组动作的特点，按通用规则和 `actions/` 动作指南做，并在说明里标“推断”。
-3. `dnfmodel sheet plan <ID>`（不写 `--clip` 就是小样）→ 出图 → `sheet import` → `sheet check` → `grip-check` → `dnfmodel motion <ID>`。细节见下文“一批动作的固定流程”。小样默认挑最常见的待机和跑步；参考图人物是叉腰站姿就选“叉腰待机”：`dnfmodel pilot <ID> set --clip 叉腰待机 --clip 跑步`。
+3. `dnfmodel pilot <ID> show --json` 看四组、分段和 `group_problem`。缺组先核对原版和素体，不自行猜测。按本工程实际名称或 `patch.json` 中 `motion_rules` 的 `family` 归入 `idle`、`battle_idle`、`walk`、`run`。旧工程沿用既有小样设置。每批运行 `dnfmodel sheet plan <ID> --next --mannequin --json`，按返回的 `batch` 导入，逐批检查。
 4. 自查（见 [quality.md](quality.md)）：握点每只手看过、待机脚稳脸稳、跑步两个半周期、远手、头发受力。
-5. `dnfmodel workbench <ID> --no-browser --verify`，返回 `ready=true` 才把审核页链接给玩家。说明推断的地方（背面、侧面），请玩家一起看。
-6. 玩家说满意：`dnfmodel pilot <ID> approve --note "玩家原话"`，再 `dnfmodel snapshot <ID> --label 小样确认`。小样两组从此冻结。
+5. `dnfmodel workbench <ID> --no-browser --verify` 返回 `ready=true` 后，打开同一端口的 `pilot show` 所给 `review_route`。连播四组，分别看每组首尾和跨组接缝。核对目光、脸宽、标志性配饰、线色、衣边、握点、脚线。按实际观看结果运行 `dnfmodel pilot <ID> review --note "观察与处理"`，再请玩家看。
+6. 玩家认可后运行 `dnfmodel pilot <ID> approve --note "玩家原话"`。同意全套才按需写入 `brief set <ID> scope.after_pilot=full`。分组或画面变化要重看。
 
 ## 从小样沉淀视觉标准
 
-小样确认后，它就是后面所有批次的标准。把下面这些写进视觉设定（`design/<ID>/visual_bible.md`，`dnfmodel bible <ID> sync` 同步到出图提示词），后续每批都对照：
+小样获批后，用 `dnfmodel baseline set <ID> --frame <已确认工作台帧号> --parts all --note "要保持的细节" --confirmed-by "真实确认依据"` 固定头脸、发型、服饰、配色与轮廓。允许从不同获批帧分项更新，例如 `--parts 头脸,发型 --crop x,y,宽,高`。`baseline show <ID> --history --json` 可核对版本、原图摘要与缺项。拼图用于外观，姿势取自目标动作。出表和返修都附上 `baseline.references`，损坏先恢复，不能静默换图。执行 `dnfmodel snapshot <ID> --label 小样确认`，把说明写进 `visual_bible.md` 后同步。
 
 | 标准 | 怎么定 | 后续批次怎么用 |
 |---|---|---|
@@ -63,7 +65,7 @@ DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主�
 
 ## 第二阶段一：常用动作（Agent 精修）
 
-玩家说“满意，继续全套”（或 brief 里 `scope.after_pilot=full`）后，先做战斗待机、走路、普通跳跃，以及这个职业其他的待机和跑步循环。这些动作玩家看得多，按“常用精修”标准做（见各动作指南：[idle](actions/idle.md)、[walk](actions/walk.md)、[run](actions/run.md)、[jump](actions/jump.md)）。
+玩家说“满意，继续全套”（或 brief 里 `scope.after_pilot=full`）后，先做普通跳跃以及这个职业未完成的高频循环，保留已确认的四组。这些动作玩家看得多，按“常用精修”标准做（见各动作指南：[idle](actions/idle.md)、[walk](actions/walk.md)、[run](actions/run.md)、[jump](actions/jump.md)）。
 
 - 每组画完：`sheet check`、`grip-check`、`dnfmodel motion <ID> --clip <动作>`，然后亲自看图。
 - 看过整组没问题：`dnfmodel stage <ID> --agent-ok <动作> --note "看到了什么"`；要重画：`--agent-redraw`。

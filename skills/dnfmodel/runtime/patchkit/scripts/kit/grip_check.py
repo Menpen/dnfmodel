@@ -33,6 +33,19 @@ def measure(bare, equipped, points):
                 gear=[distance(changed, p) for p in points])
 
 
+def contact_area(original, revised, weapon, points):
+    """Count actual equipment/body intersections at each grip, including layers behind the hand."""
+    result = []
+    for number, (x, y) in enumerate(points, 1):
+        x, y = int(round(x)), int(round(y))
+        box = (x-12, y-12, x+13, y+13)
+        hand, new, gear = [np.asarray(im.crop(box))[:, :, 3] >= 96 for im in (original, revised, weapon)]
+        before, after = int((hand & gear).sum()), int((new & gear).sum())
+        result.append(dict(point=number, original=before, new=after,
+                           review=before >= 24 and after * 5 <= before))
+    return result
+
+
 def compare(src, dst):
     notes = []
     if src["visible"] and not dst["visible"]:
@@ -181,8 +194,12 @@ def run(patch, choice=None, frames=None):
             src = measure(original.crop(box), left.crop(box), local)
             dst = measure(revised.crop(box), right.crop(box), local)
             notes = compare(src, dst)
-            record = dict(original=src, new=dst, notes=notes)
-            if notes or origin == "unknown" or len(points) > 1:
+            area = []
+            if points:
+                gear = overlay.compose(Image.new("RGBA", original.size), i, "new", kind)
+                area = contact_area(original, revised, gear, points)
+            record = dict(original=src, new=dst, notes=notes, contact=area)
+            if notes or any(a["review"] for a in area) or origin == "unknown" or len(points) > 1:
                 path = folder / image_name(i + 1, kind)
                 detail(path, (left, right, revised), points, i+1)
                 record["detail"] = path.name
@@ -197,10 +214,13 @@ def run(patch, choice=None, frames=None):
     summary = dict(project=patch.id, frames=len(rows), total=patch.frames, comparisons=len(rows)*len(kinds),
                    anchors=dict(Counter(r["origin"] for r in rows)),
                    flagged=[r["frame"] for r in rows if any(e["notes"] for e in r["equipment"].values())],
-                   manual=[r["frame"] for r in rows if r["origin"] == "unknown" or airborne(r) or len(r["points"]) > 1],
+                   thin_contact=[r["frame"] for r in rows if any(
+                       a["review"] for e in r["equipment"].values() for a in e["contact"])],
+                   manual=[r["frame"] for r in rows if r["origin"] == "unknown" or airborne(r) or len(r["points"]) > 1
+                           or any(a["review"] for e in r["equipment"].values() for a in e["contact"])],
                    not_applicable=[r["frame"] for r in rows if r["origin"] == "special" and not airborne(r)],
                    two_grips=[r["frame"] for r in rows if len(r["points"]) > 1],
-                   manual_means="manual 是这份报告自己看不准、要人看图的帧：找不到握点（先用 sheet targets 登记）、登记为无握点但原版武器还在画面里"
+                   manual_means="thin_contact 是握点周围 25×25 内实际装备层与身体重叠像素降至原版五分之一或更少的帧（原版至少 24 格），须复看。manual 是这份报告自己看不准、要人看图的帧：找不到握点（先用 sheet targets 登记）、登记为无握点但原版武器还在画面里"
                                 "（抛出或掉落，逐帧看）、或有两个握点（两只手各自要看）。not_applicable 是登记为无握点且原版不见武器的帧："
                                 "握持不适用，整组仍要目视。"
                                 "它和 sheet 的“握点没核对”不是一回事：后者记的是导入后有没有人对过拳头位置，"

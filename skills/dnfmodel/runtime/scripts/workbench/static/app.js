@@ -6,7 +6,8 @@ const STATUS = {"": "未审", pass: "通过", open: "待修", fixed: "待复核"
 const ISSUE = {open: "待修", fixed: "已修，待你复核", need_info: "Agent 看过没改，请你说明", verified: "已复核", withdrawn: "已撤回"};
 const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注", need_info: "看过没改，请你说明"};
 const S = {projects: [], pid: null, data: null, asset: null, unit: null, k: 0, playing: true, timer: null, images: new Map(), zoom: 1,
-           gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}, mode: "simple", wantStage: null};
+           gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}, mode: "simple", wantStage: null,
+           sequence: null, drafts: new Map()};
 // Players start in the plain view (simple.js); whoever switches to the professional view keeps it on this browser.
 const MODE_KEY = "dnfmodel.reviewMode";
 const VIEW_NAMES = {side: "并排", overlay: "叠加", new: "只看新版"};
@@ -41,13 +42,20 @@ async function loadProjects() {
   $("project").value = wanted;
   // A link that names a frame or an issue (an issue's reproduction link) opens the professional view on that scene.
   const scene = hash.has("f") || hash.has("issue");
-  S.mode = scene ? "pro" : wantedMode(hash);
+  const play = !scene && ["all", "pilot"].includes(hash.get("play")) && hash.get("play");
+  S.mode = scene || play ? "pro" : wantedMode(hash);
   S.wantStage = hash.get("stage");
   await openProject(wanted, hash.get("a"), hash.get("u"), true);
   if (scene && S.mode === "pro" && unit()) applyScene(hash);
+  if (play && unit()) playAll(play);
 }
 
 async function openProject(pid, assetId, unitId, refresh = false) {
+  clearTimeout(S.timer);
+  endSequence();
+  S.drafts.clear(); S.draftKey = null; S.unit = null; $("draftNote").value = "";
+  $("playAll").hidden = $("playPilot").hidden = $("referenceCard").hidden = $("referenceError").hidden = true;
+  if (S.pid !== pid) $("bodyOnly").checked = false;
   window.SimpleView?.close();
   document.body.classList.remove("simple-mode");
   $("simple").hidden = true;
@@ -74,16 +82,18 @@ async function openProject(pid, assetId, unitId, refresh = false) {
   S.data.assets = S.data.assets.filter(a => a.units.length);
   if (!S.data.assets.length) {
     $("unitTitle").textContent = "这个项目还没有可审核的内容";
-    $("unitSub").textContent = S.problems.length ? S.problems.join(" ") : "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
+    $("unitSub").textContent = S.problems.length ? S.problems.join(" ") : "先让 Codex 画完一组动作，再刷新。四组小样齐了就能连播。";
     $("assets").replaceChildren(); $("list").replaceChildren();
     return;
   }
   S.asset = S.data.assets.some(a => a.id === assetId) ? assetId : S.data.assets[0].id;
-  renderTabs(); summary();
+  renderTabs(); summary(); renderReference();
   const target = asset().units.find(u => u.id === unitId) || firstTodo() || asset().units[0];
   selectUnit(target.id);
   if (S.mode === "simple") await enterSimple(S.wantStage);
   else enterPro();
+  $("playAll").hidden = !hasCharacter();
+  $("playPilot").hidden = !hasCharacter() || !S.data.pilot?.four_required;
 }
 
 // ---------------------------------------------------------------- plain view and professional view
@@ -96,6 +106,7 @@ async function enterSimple(stage) {
     return;
   }
   setPlaying(false);
+  endSequence();
   document.body.classList.add("simple-mode");
   $("simple").hidden = false;
   $("modeSwitch").hidden = false;
@@ -137,6 +148,7 @@ function sceneContext() {
   const armed = a.kind === "character" && !!a.weapon && $("weapon").checked;
   const layers = a.kind === "character" && a.weapon ? {weapon: $("weapon").checked} : {};
   if (!$("frontField").hidden) layers.front = $("frontTrial").checked;
+  if (showBody()) layers.mannequin = true;
   return {mode: "pro", frame: u.frames[S.k], k: S.k,
           weapon: armed ? (choice ? choice.id : "default") : "", weapon_label: armed ? (choice?.label || a.weapon) : "",
           weapon_layers: armed && choice?.layers ? choice.layers : [], layers, view: $("view").value, zoom: Math.round(S.zoom * 1000) / 1000,
@@ -152,6 +164,7 @@ function sceneQuery(i) {
   if (c.weapon && c.weapon !== "default") h.set("w", c.weapon);
   if (c.layers && "weapon" in c.layers) h.set("wo", c.layers.weapon ? 1 : 0);
   if (c.layers && "front" in c.layers) h.set("ft", c.layers.front ? 1 : 0);
+  if (c.layers?.mannequin) h.set("ref", "mannequin");
   if (c.view) h.set("view", c.view);
   if (c.fps) h.set("fps", c.fps);
   if (c.backdrop) h.set("bd", c.backdrop);
@@ -167,6 +180,7 @@ function sceneText(i) {
   if (c.weapon_label || c.weapon) parts.push(`装备 ${c.weapon_label || c.weapon}`);
   else if (c.layers && c.layers.weapon === false) parts.push("不带装备");
   if (c.layers && "front" in c.layers) parts.push(`前景${c.layers.front ? "开" : "关"}`);
+  if (c.layers?.mannequin) parts.push("原版素体");
   if (c.view) parts.push(VIEW_NAMES[c.view] || c.view);
   if (c.zoom) parts.push(`放大 ${Math.round(c.zoom * 100) / 100}×`);
   if (c.grip_focus) parts.push("握点特写");
@@ -176,12 +190,14 @@ function sceneText(i) {
 
 // Apply #f= (frame), w= (weapon), wo= / ft= (layers), view, fps, bd (backdrop), gf (grip close-up) and issue=.
 function applyScene(h) {
+  if (S.sequence) selectUnit(S.unit);
   const a = S.data.assets.find(x => x.id === h.get("a"));
   if (a && (a.id !== S.asset || h.get("u") !== S.unit) && a.units.some(u => u.id === h.get("u"))) { S.asset = a.id; renderTabs(); selectUnit(h.get("u")); }
   if (!unit()) return;
   const has = (select, value) => [...select.options].some(o => o.value === value);
   if (h.has("w") && has($("weaponSelect"), h.get("w"))) $("weaponSelect").value = h.get("w");
   if (h.has("wo")) $("weapon").checked = h.get("wo") !== "0";
+  $("bodyOnly").checked = h.get("ref") === "mannequin";
   $("frontTrial").disabled = !$("weapon").checked;
   if (h.has("ft") && !$("frontField").hidden) $("frontTrial").checked = h.get("ft") === "1";
   if (h.has("view") && has($("view"), h.get("view"))) $("view").value = h.get("view");
@@ -302,27 +318,32 @@ function load(url, onload) {
   if (!S.images.has(url)) {
     const img = new Image();
     img.decoding = "async";
-    img.onload = onload;
+    img.onload = img.onerror = onload;
     img.src = url;
     S.images.set(url, img);
   }
   return S.images.get(url);
 }
 
-function weaponFlag(side) {
+function weaponFlag(side, u) {
   if (asset().kind !== "character" || !$("weapon").checked) return 0;
   if (!asset().weapon_options?.length) return 1;
-  const split = side === "new" && !$("frontField").hidden && $("frontTrial").checked;
+  const split = side === "new" && u.meta.some(m => m?.foreground_trial) && $("frontTrial").checked;
   return $("weaponSelect").value + (split ? ":split" : "");
 }
 
-function sheet(side) {
-  const u = unit();
+function showBody() {
+  return asset()?.kind === "character" && $("bodyOnly").checked && $("view").value !== "new";
+}
+
+function sheet(side, u = unit()) {
   const version = side === "native" ? u.reference_version ?? u.version : u.version;
-  const query = new URLSearchParams({asset: S.asset, unit: u.id, side, weapon: weaponFlag(side), v: version, box: u.box.join(",")});
+  if (side === "native" && showBody()) side = "mannequin";
+  const weapon = side === "mannequin" ? 0 : weaponFlag(side, u);
+  const query = new URLSearchParams({asset: S.asset, unit: u.id, side, weapon, v: version, box: u.box.join(",")});
   if (asset().preview_signature) query.set("pv", asset().preview_signature);
   return load(`/api/p/${encodeURIComponent(S.pid)}/atlas?` + query,
-    () => { if (unit() === u) { draw(); strip(); } });
+    () => { if (unit()?.id === u.id) { draw(); strip(); } });
 }
 
 function cell(side, k, atlasOnly = false) {
@@ -346,14 +367,141 @@ function officialMiss(note) {
   return "，没找到官方原图";
 }
 
-function selectUnit(id) {
-  S.unit = id; S.k = 0; S.draft = {frames: [], marks: []};
+// Actions can join non-contiguous clips. Index the actual slots, including
+// single-frame actions, and keep the atlas cell and owning group for review.
+function sequenceFor(a, pilot = null) {
+  const count = a.frame_count;
+  if (!Number.isInteger(count) || count < 1) return {error: "读不到工程总帧数，请重启工作台。"};
+  const frames = pilot ? [] : new Array(count), box = [Infinity, Infinity, -Infinity, -Infinity];
+  // The playlist index is independent of the IMG slot. A class may even put its run before its idle.
+  const positions = new Map(), chapters = [];
+  let duration = 0, units = a.units;
+  if (pilot) {
+    if (pilot.missing_groups?.length) return {error: `小样还缺${pilot.missing_groups.join("、")}，请让 Codex 补齐分段。`};
+    if (pilot.group_problem) return {error: "小样与本职业当前动作分段不一致，请让 Codex 重新核对。"};
+    const groups = pilot.groups || [];
+    if (groups.map(g => g.id).join() !== "idle,battle_idle,walk,run")
+      return {error: "本工程未选齐四组小样，请核对休闲待机、战斗待机、走路和奔跑的动作分段。"};
+    units = groups.map(g => a.units.find(u => u.id === g.action));
+    for (const [n, g] of groups.entries()) {
+      const u = units[n];
+      if (!u || !g.slots?.length || u.frames.length !== g.slots.length || u.frames.some(s => !g.slots.includes(s)))
+        return {error: `${g.label}${g.label === g.action ? "" : "（" + g.action + "）"}缺帧或分段已变，请补齐后刷新。仍可单看其他动作。`};
+    }
+  }
+  for (const [n, u] of units.entries()) {
+    if (pilot) chapters.push({label: pilot.groups[n].label, id: u.id, start: frames.length});
+    box[0] = Math.min(box[0], u.box[0]); box[1] = Math.min(box[1], u.box[1]);
+    box[2] = Math.max(box[2], u.box[2]); box[3] = Math.max(box[3], u.box[3]);
+    // The worker packs clips in IMG order. The pilot may join them in a different order.
+    const slots = pilot ? pilot.groups[n].slots : u.frames;
+    for (const [j, slot] of slots.entries()) {
+      const k = pilot ? u.frames.indexOf(slot) : j;
+      if (!Number.isInteger(slot) || slot < 0 || slot >= count || k < 0 || positions.has(slot))
+        return {error: `第 ${slot + 1} 帧重复或越界，请先检查动作分组。`};
+      const at = pilot ? frames.length : slot;
+      positions.set(slot, at);
+      frames[at] = {id: u.id, k, slot};
+      duration += u.meta[k]?.delay_ms || 100;
+    }
+  }
+  const missing = frames.findIndex(f => !f);
+  if (missing >= 0) {
+    const ready = frames.filter(Boolean).length;
+    return {error: `目前可审核 ${ready}/${count} 帧，从第 ${missing + 1} 帧起有动作未齐。可先逐组查看，补齐后再全动作连播。`};
+  }
+  return {frames, box, duration, positions, chapters, mode: pilot ? "pilot" : "all"};
+}
+
+const sequenceIndex = () => S.sequence.positions.get(unit().frames[S.k]);
+
+function endSequence() {
+  S.sequence = null;
+  $("timeline").hidden = $("pilotGroups").hidden = true;
+  $("playPilot").textContent = "四组小样连播";
+  $("playPilot").setAttribute("aria-pressed", "false");
+  $("viewer").classList.remove("continuous");
+  $("playAll").textContent = "全动作连播";
+  $("playAll").setAttribute("aria-pressed", "false");
+}
+
+function playAll(mode = "all") {
+  const a = S.data.assets.find(a => a.kind === "character");
+  if (!a) return;
+  const pilot = mode === "pilot";
+  const sequence = sequenceFor(a, pilot ? S.data.pilot || {} : null);
+  if (S.mode === "simple") {
+    const choice = window.SimpleView.weapon;
+    S.mode = "pro";
+    enterPro();
+    $("weapon").checked = choice !== "0";
+    if (a.weapon_options?.some(o => o.id === choice)) $("weaponSelect").value = choice;
+  }
+  if (sequence.error) {
+    $("sceneNote").hidden = false;
+    $("sceneNote").textContent = sequence.error;
+    $("sceneNote").classList.add("changed");
+    return;
+  }
+  setPlaying(false);
+  endSequence();
+  S.asset = a.id; S.gripFocus = false; S.motionScope = "all";
+  $("sceneNote").hidden = true;
+  $("view").value = "side";
+  $("timeline").hidden = false;
+  $("seekAll").max = sequence.frames.length;
+  $("allStatus").textContent = "";
+  $("viewer").classList.add("continuous");
+  const button = $(pilot ? "playPilot" : "playAll");
+  button.textContent = "返回单组";
+  button.setAttribute("aria-pressed", "true");
+  $("seekAll").setAttribute("aria-label", pilot ? "四组小样进度" : "全动作帧号");
+  $("pilotGroups").hidden = !pilot;
+  $("pilotGroups").replaceChildren(...sequence.chapters.map(({label, id, start}) => {
+    const b = el("button", {type: "button", title: id, textContent: label});
+    b.addEventListener("click", () => { setPlaying(false); seekAll(start); });
+    return b;
+  }));
+  if (pilot) $("pilotGroups").append(el("span", {id: "pilotStatus"}));
+  history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, play: mode})}`);
+  S.sequence = sequence;
+  renderTabs();
+  const first = sequence.frames[0];
+  S.unit = first.id; S.k = first.k;
+  layout();
+  selectUnit(first.id, first.k);
+  setPlaying(true);
+}
+
+function seekAll(slot) {
+  const f = S.sequence.frames[slot];
+  if (!f) return;
+  $("allStatus").textContent = "";
+  if (f.id !== S.unit) selectUnit(f.id, f.k);
+  else go(f.k);
+}
+
+function stepFrame(delta) {
+  setPlaying(false);
+  if (S.sequence) seekAll(sequenceIndex() + delta);
+  else go(S.k + delta);
+}
+
+function selectUnit(id, sequenceFrame = null) {
+  if (sequenceFrame === null) endSequence();
+  // A cross-group step must never move an unsent note or a world-space mark to another action.
+  if (S.draftKey) S.drafts.set(S.draftKey, {...S.draft, note: $("draftNote").value});
+  S.unit = id; S.k = sequenceFrame ?? 0;
+  S.draftKey = JSON.stringify([S.asset, id]);
+  S.draft = S.drafts.get(S.draftKey) || {frames: [], marks: []};
+  $("draftNote").value = S.draft.note || "";
   const u = unit(), a = asset();
   if (!inScope(u)) S.motionScope = "all";
-  history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: id})}`);
+  if (!S.sequence) history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: id})}`);
   $("unitTitle").textContent = (u.group ? `${u.group} · ` : "") + u.label;
   $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? officialMiss(u.official_note) : "");
   $("editFrame").hidden = a.kind !== "character";
+  $("bodyField").hidden = a.kind !== "character";
   $("weaponField").hidden = !(a.kind === "character" && a.weapon);
   const choices = a.weapon_options || [], previousWeapon = $("weaponSelect").value;
   $("weaponSelectField").hidden = !(a.kind === "character" && choices.length);
@@ -373,20 +521,24 @@ function selectUnit(id) {
   $("weaponSelectField").title = a.weapon_note || "";
   $("weaponNote").textContent = a.weapon_note || "";
   $("weaponNote").hidden = !a.weapon_note;
-  $("fps").value = u.player === "screen" ? 8 : 10;
+  if (!S.sequence) $("fps").value = u.player === "screen" ? 8 : 10;
   $("fpsText").textContent = fpsText();
   sheet("native"); sheet("new");
-  layout(); strip(); renderList(); renderReview(); draw(); info(); setPlaying(true);
+  if (!S.sequence) layout();
+  strip(); renderList(); renderReview(); draw(); info();
+  if (!S.sequence) setPlaying(true);
 }
 
 function fpsText() {
   const fps = Number($("fps").value), screen = unit()?.player === "screen";
+  if (S.sequence) return `预览 ×${fps / 10}（无参考时长按 100 ms）`;
   if (unit()?.meta.some(m => m?.delay_ms)) return `参考节奏 ×${fps / 10}`;
   return `${fps} 帧/秒（${Math.round(1000 / fps)}ms）${screen || asset()?.kind === "img" ? "，游戏节奏读不到，是估计值" : ""}`;
 }
 
 // Both sides share the same world coordinates. The atlas and thumbnails stay full size.
 function viewBox() {
+  if (S.sequence) return S.sequence.box;
   const u = unit(), m = u.meta[S.k], ps = S.gripFocus && (m?.grips || (m?.grip ? [m.grip] : null));
   if (!ps) return u.box;
   // Every grip in view: with two fists, both hands are checked, not only the first.
@@ -396,11 +548,14 @@ function viewBox() {
 
 function layout() {
   const u = unit(), [x0, y0, x1, y1] = viewBox(), w = x1 - x0, h = y1 - y0, view = $("view").value;
-  $("gripFocus").hidden = !u.meta[S.k]?.grip;
+  $("gripFocus").hidden = !!S.sequence || !u.meta[S.k]?.grip;
   $("gripFocus").setAttribute("aria-pressed", String(S.gripFocus));
-  const labels = view === "overlay" ? ["原版（实色）叠新版（半透明）"] : view === "new" ? ["新版"] : ["原版", "新版"];
+  $("bodyOnly").disabled = view === "new";
+  const ref = showBody() ? "原版素体" : "原版";
+  const labels = view === "overlay" ? [ref + "（实色）叠新版（半透明）"] : view === "new" ? ["新版"] : [ref, "新版"];
   const room = Math.max(200, $("stage").clientWidth || 600), tall = Math.max(200, window.innerHeight - 330);
-  const fit = Math.min((room - 12 * (labels.length - 1)) / labels.length / w, tall / h);
+  // The two canvases must still fit side by side when the available width is odd.
+  const fit = Math.min(Math.floor((room - 12 * (labels.length - 1)) / labels.length) / w, tall / h);
   S.zoom = fit >= 1 ? Math.min(S.gripFocus && !$("gripFocus").hidden ? 16 : 8, Math.floor(fit)) : fit;
   $("stage").replaceChildren(...labels.map((label, n) => {
     const c = el("canvas", {width: Math.round(w * S.zoom), height: Math.round(h * S.zoom)});
@@ -436,6 +591,8 @@ function ring(canvas, m, color, dashed) {
 function draw() {
   if (!unit()) return;
   const k = S.k, value = unit().frames[k], view = $("view").value, canvases = [...$("stage").querySelectorAll("canvas")];
+  const body = showBody() && sheet("native");
+  $("referenceError").hidden = !body || !body.complete || !!body.naturalWidth;
   if (view === "overlay") paint(canvases[0], [[cell("native", k), 1], [cell("new", k), 0.6]]);
   else if (view === "new") paint(canvases[0], [[cell("new", k), 1]]);
   else { paint(canvases[0], [[cell("native", k), 1]]); paint(canvases[1], [[cell("new", k), 1]]); }
@@ -492,6 +649,18 @@ function markStrip() {
 
 function info() {
   const u = unit(), value = u.frames[S.k], meta = u.meta[S.k] || {}, parts = [frameLabel(u, value)];
+  if (S.sequence) {
+    const rate = Number($("fps").value) / 10;
+    if (S.sequence.mode === "pilot") {
+      const p = S.data.pilot;
+      $("pilotStatus").textContent = p.approved ? "小样已确认" : p.reviewed ? "已审片，待确认" : "待连续审片";
+      $("pilotStatus").title = p.review_note || "";
+    }
+    const position = sequenceIndex() + 1;
+    $("seekAll").value = position;
+    S.sequence.chapters.forEach(({id}, n) => $("pilotGroups").children[n].setAttribute("aria-current", String(S.unit === id)));
+    $("allProgress").textContent = `第 ${position}/${S.sequence.frames.length} 帧 · 本帧 ${Math.round((meta.delay_ms || 100) / rate)} ms · 全程预览 ${(S.sequence.duration / rate / 1000).toFixed(2)} 秒`;
+  }
   if (asset().kind === "character") parts.push(`工具编号 ${value}`);
   if (meta.delay_ms) parts.push(`参考时长 ${meta.delay_ms} ms`);
   if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} ${(meta.grips || [meta.grip]).map((p, n, all) => (all.length > 1 ? `${n + 1}:` : "") + `(${p.join(", ")})`).join(" ")}`);
@@ -504,21 +673,61 @@ function info() {
 function go(k) {
   const n = unit().frames.length, hadGrip = !!unit().meta[S.k]?.grip;
   S.k = (k + n) % n;
-  if (hadGrip !== !!unit().meta[S.k]?.grip) layout();
+  if (!S.sequence && hadGrip !== !!unit().meta[S.k]?.grip) layout();
   draw(); markStrip(); info();
 }
 
 function setPlaying(on) {
   S.playing = on; clearTimeout(S.timer);
+  if (S.sequence) {
+    $("allStatus").textContent = "";
+    info();
+  }
   $("play").textContent = on ? "暂停" : "播放";
   if (on) tick();
   if (unit()?.motion?.tier === "fast") info();
   markStrip();
 }
 
+// Wait for both sides before starting a frame's timer. A cold atlas may
+// arrive after the previous frame expires. Hold that frame instead of skipping.
+function whenReady(slot, ready) {
+  const f = S.sequence.frames[slot], u = asset().units.find(u => u.id === f.id);
+  const pair = [sheet("native", u), sheet("new", u)];
+  if (pair.some(img => img.complete && !img.naturalWidth)) {
+    setPlaying(false);
+    $("allStatus").textContent = showBody() && pair[0].complete && !pair[0].naturalWidth ? "原版素体不可用，请取消勾选后继续播放" :
+      `第 ${f.slot + 1} 帧读取失败，请刷新重试`;
+  } else if (pair.some(img => !img.complete)) {
+    $("allStatus").textContent = `读取第 ${f.slot + 1} 帧…`;
+    S.timer = setTimeout(() => whenReady(slot, ready), 25);
+  } else {
+    $("allStatus").textContent = "";
+    ready();
+  }
+}
+
 function tick() {
   const ms = unit().meta[S.k]?.delay_ms ?? 100;
-  S.timer = setTimeout(() => { if (!S.playing) return; go(S.k + 1); tick(); }, ms * 10 / Number($("fps").value));
+  const delay = ms * 10 / Number($("fps").value);
+  if (!S.sequence) {
+    S.timer = setTimeout(() => { if (!S.playing) return; go(S.k + 1); tick(); }, delay);
+    return;
+  }
+  const slot = sequenceIndex(), frames = S.sequence.frames;
+  whenReady(slot, () => {
+    const next = frames.find((f, n) => n > slot && f.id !== S.unit);
+    if (next) {
+      const u = asset().units.find(u => u.id === next.id);
+      sheet("native", u); sheet("new", u);
+    }
+    S.timer = setTimeout(() => {
+      if (slot + 1 === frames.length) {
+        setPlaying(false);
+        $("allStatus").textContent = "已播完";
+      } else whenReady(slot + 1, () => { seekAll(slot + 1); tick(); });
+    }, delay);
+  });
 }
 
 function editFrame() {
@@ -541,6 +750,14 @@ function editFrame() {
       const data = await api(`/api/p/${encodeURIComponent(pid)}/state`);
       if (!stillSelected()) return;
       S.data = data;
+      if (S.sequence) {
+        const updated = sequenceFor(asset(), S.sequence.mode === "pilot" ? data.pilot || {} : null);
+        if (updated.error) {
+          endSequence();
+          $("sceneNote").hidden = false;
+          $("sceneNote").textContent = updated.error;
+        } else S.sequence = updated;
+      }
       S.images.clear();
       renderTabs(); summary(); layout(); strip(); renderList(); renderReview(); draw(); info();
       $("saved").textContent = "帧编辑已保存";
@@ -562,6 +779,21 @@ async function send(event) {
     $("saved").textContent = `没保存上：${error.message}`;
     throw error;
   }
+}
+
+function renderReference() {
+  const card = $("referenceCard");
+  card.hidden = !S.data.baseline && !S.data.baseline_error;
+  card.replaceChildren();
+  if (card.hidden) return;
+  if (S.data.baseline_error) { card.textContent = S.data.baseline_error; return; }
+  const href = `/api/p/${encodeURIComponent(S.pid)}/baseline`;
+  const img = el("img", {alt: "已确认外观，静态参考", src: href});
+  img.addEventListener("error", () => {
+    if (card.contains(img)) card.textContent = "外观基准读取失败，请刷新核对。";
+  });
+  card.append(el("h3", {textContent: "已确认外观 · 静态参考"}),
+    el("a", {href, target: "_blank", rel: "noopener"}, "打开原图 ↗", img));
 }
 
 function renderMotionGuide(u) {
@@ -709,7 +941,12 @@ $("project").addEventListener("change", async () => {
   $("fpsText").textContent = fpsText();
   go(k); layout(); draw(); setPlaying(previous.playing);
 });
-$("reload").addEventListener("click", () => { S.images.clear(); S.wantStage = window.SimpleView?.stage || null; openProject(S.pid, S.asset, S.unit, true); });
+$("reload").addEventListener("click", async () => {
+  const play = S.sequence?.mode;
+  S.images.clear(); S.wantStage = window.SimpleView?.stage || null;
+  await openProject(S.pid, S.asset, S.unit, true);
+  if (play && unit()) playAll(play);
+});
 $("modeSwitch").addEventListener("click", () => switchMode(S.mode === "simple" ? "pro" : "simple"));
 if (window.SimpleView) {
   // The plain view posts issues too: keep the professional view's lists in step.
@@ -717,11 +954,28 @@ if (window.SimpleView) {
 }
 $("filter").addEventListener("change", renderList);
 $("search").addEventListener("input", renderList);
-$("play").addEventListener("click", () => setPlaying(!S.playing));
-$("prev").addEventListener("click", () => { setPlaying(false); go(S.k - 1); });
-$("next").addEventListener("click", () => { setPlaying(false); go(S.k + 1); });
+for (const [id, mode] of [["playAll", "all"], ["playPilot", "pilot"]]) $(id).addEventListener("click", () => {
+  if (S.sequence?.mode !== mode) return playAll(mode);
+  const k = S.k;
+  selectUnit(S.unit);
+  setPlaying(false); go(k);
+});
+$("restartAll").addEventListener("click", () => { seekAll(0); setPlaying(true); });
+$("seekAll").addEventListener("input", () => {
+  const slot = Number($("seekAll").value) - 1;
+  setPlaying(false);
+  seekAll(slot);
+});
+function togglePlayback() {
+  if (S.sequence && !S.playing && sequenceIndex() + 1 === S.sequence.frames.length) seekAll(0);
+  setPlaying(!S.playing);
+}
+$("play").addEventListener("click", togglePlayback);
+$("prev").addEventListener("click", () => stepFrame(-1));
+$("next").addEventListener("click", () => stepFrame(1));
 $("compareMotion").addEventListener("click", () => {
   if (!unit()?.motion || asset().kind !== "character") return;
+  if (S.sequence) selectUnit(S.unit);
   S.gripFocus = false;
   $("view").value = "side";
   $("fps").value = 10;
@@ -738,11 +992,18 @@ $("compareMotion").addEventListener("click", () => {
 $("gripFocus").addEventListener("click", () => { S.gripFocus = !S.gripFocus; layout(); draw(); });
 $("editFrame").addEventListener("click", editFrame);
 $("fps").addEventListener("input", () => { $("fpsText").textContent = fpsText(); setPlaying(S.playing); });
-$("view").addEventListener("change", () => { layout(); draw(); });
+for (const id of ["view", "bodyOnly"]) $(id).addEventListener("change", () => {
+  layout(); draw();
+  if (S.sequence) setPlaying(S.playing);
+});
 $("backdrop").addEventListener("change", () => { strip(); draw(); });
-$("weapon").addEventListener("change", () => { $("frontTrial").disabled = !$("weapon").checked; sheet("native"); sheet("new"); strip(); draw(); });
-$("frontTrial").addEventListener("change", () => { sheet("new"); strip(); draw(); });
-$("weaponSelect").addEventListener("change", () => { sheet("native"); sheet("new"); strip(); draw(); });
+function changeEquipment() {
+  $("frontTrial").disabled = !$("weapon").checked;
+  sheet("native"); sheet("new"); strip(); draw();
+  if (S.sequence) setPlaying(S.playing);
+}
+for (const id of ["weapon", "frontTrial", "weaponSelect"]) $(id).addEventListener("change", changeEquipment);
+$("draftNote").addEventListener("focus", () => { if (S.sequence) setPlaying(false); });
 $("pass").addEventListener("click", () => send({op: "pass", asset: S.asset, unit: S.unit}).then(() => { const next = firstTodo(visibleUnits()); if (next && next.id !== S.unit) selectUnit(next.id); }));
 $("clear").addEventListener("click", () => send({op: "clear", asset: S.asset, unit: S.unit}));
 $("submit").addEventListener("click", submitDraft);
@@ -757,9 +1018,9 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") { $("overlay").hidden = true; return; }
   const list = visibleUnits(), at = list.findIndex(u => u.id === S.unit);
   const keys = {
-    " ": () => setPlaying(!S.playing),
-    ArrowLeft: () => { setPlaying(false); go(S.k - 1); },
-    ArrowRight: () => { setPlaying(false); go(S.k + 1); },
+    " ": togglePlayback,
+    ArrowLeft: () => stepFrame(-1),
+    ArrowRight: () => stepFrame(1),
     ArrowUp: () => list.length && selectUnit(list[(at - 1 + list.length) % list.length].id),
     ArrowDown: () => list.length && selectUnit(list[(at + 1) % list.length].id),
     1: () => $("pass").click(),

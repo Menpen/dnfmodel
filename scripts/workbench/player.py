@@ -200,7 +200,10 @@ def check(ident, payload, units=None, extra=None):
                 raise ValueError("frame outside the unit")
             event["frame"] = frame
     if button == "pilot_continue":
-        slots = _pilot(ident, data).get("slots") or slots  # an approval is about every pilot frame, as dnfmodel plan records it
+        pilot = pilot_info(ident, data)
+        if pilot.get("four_required") and (not pilot.get("reviewed") or pilot.get("missing_groups")):
+            raise ValueError("四组小样还没完成连续审片。请先让 Codex 复核，刷新后再确认。")
+        slots = pilot.get("slots") or slots  # an approval is about every pilot frame, as dnfmodel plan records it
     if slots and asset in (None, "character"):
         event["frames_sha"] = frame_shas(ident, slots, data)
     context = issues.clean_context(payload.get("context"))
@@ -268,12 +271,16 @@ def ack(ident, number, note="", by="agent"):
 # ---------------------------------------------------------------- what the agent has checked
 
 
-def _pilot(ident, data):
+def pilot_info(ident, data):
     try:
         from dnfmodel import plan
         info = plan.pilot(ident, data or None)
         return dict(actions=list(info.get("actions") or []), slots=list(info.get("slots") or []),
-                    approved=bool(info.get("approved")), note=info.get("approval_note") or "", recorded=bool(info.get("recorded")))
+                    approved=bool(info.get("approved")), note=info.get("approval_note") or "", recorded=bool(info.get("recorded")),
+                    groups=info.get("groups") or [], missing_groups=info.get("missing_groups") or [],
+                    group_problem=info.get("group_problem") or "",
+                    four_required=bool(info.get("four_required", data.get("pilot_policy") == "four")), reviewed=bool(info.get("reviewed")),
+                    review_note=info.get("review_note") or "")
     except Exception as exc:  # noqa: BLE001 - an old runtime without the plan module: show what the files say
         record_ = {}
         try:
@@ -281,7 +288,7 @@ def _pilot(ident, data):
         except (OSError, ValueError):
             pass
         return dict(actions=list(record_.get("actions") or []), slots=list(record_.get("slots") or []), approved=False,
-                    note="", recorded=bool(record_), error=str(exc)[:200])
+                    note="", recorded=bool(record_), error=str(exc)[:200], four_required=data.get("pilot_policy") == "four")
 
 
 def _jsonable(value):
@@ -470,7 +477,7 @@ def overview(ident):
     if not (DESIGN / ident / "patch.json").exists():
         raise KeyError(ident)
     data = patch_data(ident)
-    pilot = _pilot(ident, data)
+    pilot = pilot_info(ident, data)
     folder = frames_dir(ident, data)
     have = {int(p.stem) for p in folder.glob("[0-9][0-9][0-9][0-9].png")} if folder and folder.is_dir() else set()
     pilot["drawn"] = sum(1 for s in pilot["slots"] if s in have)

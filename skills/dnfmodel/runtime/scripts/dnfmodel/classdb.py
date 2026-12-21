@@ -218,12 +218,22 @@ def cmd_classdb(a):
 def _show(profile, check, seconds, a):
     cs = _kit()
     row = matrix_row(profile, seconds, check)
+    from .motion import _kit as motion_kit
+    rules = motion_kit()[0].load_rules()
+    entry = rules["classes"].get(row["id"], {})
+    applicable = entry.get("frames") == row["frames"]
+    candidates = entry.get("candidates", []) if applicable else []
     if a.json:
         out = _strip(profile, a.frames)
+        out.update(guide=entry.get("guide") if applicable else None, candidates=candidates,
+                   action_rules=entry.get("actions", {}) if applicable else {})
         out.update(ok=True, matrix=row, check=check)
         emit(out, True)
         return 0
     text = cs.summary_text(profile)
+    if candidates:
+        text += "\n原版姿势候选（游戏调用次序待验证）\n" + "\n".join(
+            f"{c['frames'][0]}–{c['frames'][1]} {c['label']}" for c in candidates)
     text = (f"支持程度：{row['level_label']}" + (f"（与验收证据对照 {check['compared']} 项，差异 {check['differences']}）" if check else "")
             + f"；{'读取缓存' if row['cache'] == 'hit' else '本次测量'} {seconds} 秒\n" + text)
     emit(None, False, text)

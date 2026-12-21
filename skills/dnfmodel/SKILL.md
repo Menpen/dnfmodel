@@ -1,6 +1,6 @@
 ---
 name: dnfmodel
-description: 制作、继续修改和管理 DNF（地下城与勇士）角色外观补丁。玩家给一张角色图并说出职业，Agent 直接开工：检查环境、按目标职业原版动作绘制待机和跑步小样、开工作台左右对照，确认后完成全部动作、握点检查、NPK 和对比 GIF 导出；玩家另外要求时才做 Buff、觉醒、配音和音效。用于“我想把女格斗家改成这个角色”“继续上次那个角色”“我在工作台标了问题”“导出 NPK 和对比 GIF”“这个补丁还缺什么”等请求。
+description: 制作、继续修改和管理 DNF（地下城与勇士）角色外观补丁。玩家给一张角色图并说出职业，Agent 直接开工：检查环境、按本职业原版制作休闲待机、战斗待机、走路和奔跑四组小样、开工作台左右对照，确认后完成全部动作、握点检查、NPK 和对比 GIF 导出；玩家另外要求时才做 Buff、觉醒、配音和音效。用于“我想把女格斗家改成这个角色”“继续上次那个角色”“我在工作台标了问题”“导出 NPK 和对比 GIF”“这个补丁还缺什么”等请求。
 metadata:
   short-description: 用一张图做 DNF 角色补丁
 ---
@@ -21,14 +21,14 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 ## 收到图就开工
 
-参考图、目标职业、想看什么都给了（例如“$dnfmodel 我想把女格斗家改成这个角色，先做待机和跑步给我看看”），**直接开始，不访谈**，不重问玩家已说过的。只缺职业时问一句；有多个游戏目录时让玩家选一个。
+参考图、目标职业、想看什么都给了（例如“$dnfmodel 我想把女格斗家改成这个角色，先做四组常用动作给我看看”），**直接开始，不访谈**，不重问玩家已说过的。只缺职业时问一句；有多个游戏目录时让玩家选一个。
 
 默认值（玩家没说就用，做完一句话告诉玩家）：
 
 - 整身替换，产出 NPK 和左原版、右新版的对比 GIF；
 - 保留原版装备：武器、时装其他图层由游戏照常叠加，人物空手画；女格斗家默认对照拳套；
 - 贴近 DNF 原版像素风，只用当前会话自己的看图和出图能力，不用付费服务；
-- 先做待机和跑步小样，玩家看过再做全套。
+- 新工程先做休闲待机、战斗待机、走路和奔跑四组小样，连播复审、玩家认可并同意继续后再做全套。旧工程按原记录接续。
 
 玩家没提就**不要提** ElevenLabs、视频模型、Buff、觉醒、配音、音效、预算。
 
@@ -37,21 +37,27 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 **第 1 轮：玩家发图 → 小样**
 
 1. `dnfmodel doctor --json`：Skill 和运行环境就绪、游戏也找到了就继续。只有游戏路径缺失或有多个时才找玩家（见 [setup](references/setup.md)）。
-2. `dnfmodel new <英文ID> --role 女格斗家 --name <角色名> --reference <图片路径>`（不加 `--weapon` 就是原版默认装备）。然后把玩家原话和默认值写进需求记录：`dnfmodel brief set <ID> scope.preset=full`、`dnfmodel brief note <ID> "玩家原话"`、`dnfmodel brief defaults <ID>`（[interview](references/interview.md)）。
+2. `dnfmodel new <英文ID> --role 女格斗家 --name <角色名> --reference <图片路径>`（不加 `--weapon` 就是原版默认装备）。用 `dnfmodel brief note <ID> "玩家原话"`、`dnfmodel brief defaults <ID>` 记录需求和默认值。只有玩家明确要做全套时，才用 `dnfmodel brief set <ID> scope.after_pilot=full` 登记范围（[interview](references/interview.md)）。
 3. `dnfmodel bible <ID> init`，在 `design/<ID>/visual_bible.md` 写好“一句话身份”，`bible <ID> sync`（[character-design](references/character-design.md)）。
 4. 读 [professions/fighter.md](references/professions/fighter.md)、[actions/idle.md](references/actions/idle.md)、[actions/run.md](references/actions/run.md)。
-5. **先确认本会话能出图**（试出一张或已经出过），再向玩家承诺。`dnfmodel sheet plan <ID>`：小样是一张动作表（休闲待机 1–4 + 奔跑 18–25）。把 `prompt.md`、角色参考、`pose_grip.png` 交给出图能力，一次生成整张表。
-6. `dnfmodel sheet import <ID> <生成的图> --batch pilot --dry-run`，看 `segments.png` 没问题再去掉 `--dry-run` 导入。
+5. 先确认本会话能出图。用 `dnfmodel pilot <ID> show --json` 核对四组分段。缺组先看本职业原版与素体，不能猜帧号。执行 `dnfmodel sheet plan <ID> --next --mannequin --json`，按返回的 `batch` 和 `slots` 分批制作，每表最多 12 格。给出图能力提供提示词、玩家原图、`pose` 和本批 `baseline.references`。原版装备只供核对握点与遮挡。检查 `pose_source`，素体不可用时整批回退到原版。
+6. `dnfmodel sheet import <ID> <生成的图> --batch <返回的批次名> --dry-run`，检查 `segments.png`，再去掉 `--dry-run` 导入。重复规划、导入与检查直至四组齐帧。
 7. 检查并亲眼看图：`dnfmodel sheet check <ID>`、`dnfmodel patch <ID> grip-check`、`dnfmodel motion <ID>`，再用 `dnfmodel boards <ID> --clip 奔跑 --kind hands --weapon all` 看每只手，看过的记下（`--grip-ok`、`motion --review`、`stage --agent-ok`，见 [quality](references/quality.md)）。
-8. `dnfmodel workbench <ID> --no-browser --verify`，返回 `ready=true` 才把它给出的审核页链接发给玩家（左原版、右新版、默认拳套，可切装备和空手）。端口以输出为准。
+8. `dnfmodel workbench <ID> --no-browser --verify` 返回 `ready=true` 后，打开审核页的四组小样连播（`pilot show` 返回 `review_route`）。看完跨组脸型、发型、衣色、勾线、站姿及带装备循环，运行 `dnfmodel pilot <ID> review --note "实际观察"`，再把审核页发给玩家。审片记录与玩家批准分开。
 
-**第 2 轮：“效果不错，继续做完全部动作”** → `dnfmodel pilot <ID> approve --note "玩家原话"`、`snapshot <ID> --label 小样确认`。先做常用动作：战斗待机 5–9、走路 10–17、跳跃 43–49；做完一次性告诉玩家能看了，**不等回复**，接着按 `dnfmodel stage <ID>` 的批次画完其余动作。见 [production](references/production.md)。
+**第 2 轮**　玩家明确认可当前小样，才执行 `dnfmodel pilot <ID> approve --note "玩家原话"`。从获批帧[固定视觉基准](references/production.md#从小样沉淀视觉标准)，再 `dnfmodel snapshot <ID> --label 小样确认`。按 `dnfmodel stage <ID>` 先补跳跃等其余常用动作，然后铺全套。若只认可小样，保留玩家指定的范围。
 
 **第 3–4 轮：玩家提意见** → 聊天说的直接修，工作台标的读 `dnfmodel issues <ID>`；快照、最小范围局部返修、按整组重查，有问题单的 `issue-fix`，请玩家回**同一个审核页**看。见 [review](references/review.md) · [repair](references/repair.md)。
 
-**第 5 轮：“导出 NPK 和对比 GIF”** → `dnfmodel export <ID>`（会自动补跑全装备握点检查、打包、回读校验、出 GIF），把它开头打印的结果块（文件夹、NPK、GIF、预览页、安装说明）原样转给玩家，说清“离线校验通过，游戏里的效果请你自己进游戏看”。见 [export](references/export.md)。
+**第 5 轮**　按需 `dnfmodel export <ID>`，回报成品路径、预览和离线回读结果。玩家要求封版、整理合集或搬迁时用[封版与迁移](references/seal.md)。源工程不动，签收原话、程序回读和玩家实机结论分别记录。
 
 其他职业同一条路，帧号只看本职业指南（`references/professions/<职业ID>.md`，没有就读 [generic](references/professions/generic.md)）和 `dnfmodel classdb --project <ID>`，**不套用别的职业的帧号和握点**。
+
+## 全动作连播与一致性复审
+
+先读[全程复审](references/continuity.md)。修改前列问题、保留范围、动作依据和回退条件，快照并保存完整修前帧。按本工程骨架与实际帧数选择职业知识，区分玩家标注、原版证据和推断段。固定全程画框、原点和倍率，依次检查眼颈、头脸比例、躯干、两脚、握点和抠图。保持原版的真实重心变化。
+
+每次返修结束，除了重查动作组、相邻组与首尾循环，还要执行 `dnfmodel continuity <ID> --before "<修前 native_frames>" --json`，核实更改范围、色盘、画风及全帧覆盖。在原审核页选择「全动作连播」，左原版、右补丁，带原装备从头看到尾。修一帧也要复查，不凭无告警签收。
 
 ## 出图、检查、返修的节奏
 
@@ -77,9 +83,11 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 ## 何时找玩家
 
-看小样、看常用动作和全套（都不阻塞，只是请玩家有空看）、两次没修好的地方、改玩家已确认的动作、要花钱、要安装或上传、扩大范围。其余你自己决定，做完告诉玩家选了什么。一次最多问一两个问题，给选项和推荐。
+新工程的四组小样要先连播自审，再由玩家确认。只有玩家认可当前画面并同意继续，才能扩大制作范围。已确认的小样只要有一帧改动，就要重新连播四组并请玩家确认一次。其余常用动作和全套可请玩家有空时看，继续做已授权的部分。
 
-> 小样做好了：左边是原版，右边是你的角色，戴着同一副拳套。打开这个链接就能看待机和跑步：<链接>。背后的头发是我按正面图推的，不对就直接说。满意的话我接着做走路、跳跃和全部动作。
+改玩家已确认的动作、两次没修好的问题、付费、安装、上传或扩大范围时，先和玩家沟通。每次最多问一两个问题，给选项和建议。
+
+> [四组小样连播](链接) 左边是原版，右边是你的角色，戴着同一副拳套。背面的发型是我按正面图推的。你看这版画风和比例合适吗？确认后要继续做跳跃和其余动作吗？
 
 > 有两处我试了两次还不满意：翻身投掷第 85 帧和高踢第 66 帧。对照图在这里：<图>。你挑一个，或者说说想要什么样。
 
@@ -99,8 +107,10 @@ dnfmodel doctor | game [--list | --set 路径] | workspace | catalog [职业] | 
 dnfmodel stage <ID> [--batches N | --agent-ok 动作 | --attempt 动作 ... | --ask ...]
 dnfmodel new <ID> --role 职业 --name 角色名 [--reference 图片] [--weapon 装备]
 dnfmodel brief set|note|defaults|show <ID> ...      bible <ID> init|sync|show
-dnfmodel pilot <ID> [show|set|approve|approve-action|unlock]
-dnfmodel sheet plan|import|check|targets <ID> ... [--clip 动作] [--batch 名字] [--next] [--dry-run]
+dnfmodel pilot <ID> [show|set|review|approve|approve-action|unlock]
+dnfmodel baseline set|show <ID> ...
+dnfmodel seal create <ID> [...] --to <新目录> | seal verify <封版目录> | seal migrate <封版目录> --to <新目录>
+dnfmodel sheet plan|import|check|targets <ID> ... [--clip 动作] [--batch 名字] [--next] [--mannequin] [--dry-run]
 dnfmodel motion <ID> [--clip 动作] [--original] [--review id --verdict ok|redraw --note ...]
 dnfmodel boards <ID> --clip 动作 [--kind faces,feet,hands,tracks,seam,near,diff] [--weapon 装备|all]
 dnfmodel repair prepare|shift|apply|compare|adopt|undo|impact|list <ID> ...

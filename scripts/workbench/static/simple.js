@@ -265,6 +265,18 @@
     const lead = units.length ? `这是小样：左边原版，右边新角色${weaponLabel() && V.weapon !== "0" ? `，都带着${weaponLabel()}` : ""}。看看${units.map(u => u.label).join("和")}像不像、手和装备对不对。`
       : `小样还没画好（${p.drawn || 0}/${(p.slots || []).length} 帧）。Agent 画好后点右上角“刷新”。`;
     root.append(make("p", {className: "lead", textContent: lead}));
+    if (V.data.baseline) root.append(make("a", {className: "baseline", href: `/api/p/${encodeURIComponent(V.pid)}/baseline`,
+      target: "_blank", rel: "noopener", textContent: "查看已确认外观（静态参考）"}));
+    else if (V.data.baseline_error) root.append(make("p", {className: "note", textContent: V.data.baseline_error}));
+    if (p.four_required) {
+      const missing = (p.groups || []).filter(g => !unitById(g.action)).map(g => g.label);
+      missing.push(...(p.missing_groups || []));
+      const wait = missing.length ? `还差${missing.join("、")}，补齐后可连播四组。` :
+        p.group_problem ? "小样分段变了，请让 Codex 核对。" : "";
+      const message = p.reviewed ? "已连续审片。可点顶部“四组小样连播”对照动作衔接。" :
+        wait || "点顶部“四组小样连播”看衔接。请等 Codex 完成连续审片，再确认是否继续全套。";
+      root.append(make("p", {className: p.reviewed ? "note ok" : "note", textContent: message}));
+    }
     if (p.look_again?.length) root.append(make("p", {className: "note", textContent: `你确认过的${p.look_again.join("、")}后来又改过，请再看一遍。`}));
     else if (p.approved) root.append(make("p", {className: "note ok", textContent: "这版小样你已经确认过。"}));
     else if (p.note) root.append(make("p", {className: "note", textContent: p.note}));
@@ -278,10 +290,11 @@
     root.append(make("div", {className: "row"}, weaponPicker()));
     const grid = make("div", {className: "rows"});
     for (const u of units) { const row = makeRow(u, {maxH: 280, maxW: 300}); V.rows.push(row); grid.append(row.el); }
-    root.append(grid,
-      actions(["满意，继续全套", () => decide("pilot_continue", {context: scene(V.rows[0])}), true],
-              ["这里需要修改", () => openMark("pilot_change")],
-              ["换一种风格", () => openRestyle()]));
+    const buttons = actions(["满意，继续全套", () => decide("pilot_continue", {context: scene(V.rows[0])}), true],
+                            ["这里需要修改", () => openMark("pilot_change")],
+                            ["换一种风格", () => openRestyle()]);
+    if (p.four_required && (!p.reviewed || units.length !== 4)) buttons.firstElementChild.disabled = true;
+    root.append(grid, buttons);
   }
 
   function openRestyle() {
@@ -513,5 +526,5 @@
 
   byId("sMarkCancel").addEventListener("click", closeMark);
   byId("sMarkSubmit").onclick = submitMark;
-  window.SimpleView = {open, close, get stage() { return V.stage; }};
+  window.SimpleView = {open, close, get stage() { return V.stage; }, get weapon() { return V.weapon; }};
 })();

@@ -507,14 +507,17 @@ class Report(Base):
         self.assertTrue((design / "motion" / "report.md").is_file())
         self.assertIn("ANI", groups["待机"]["sequence"]["order"], "the play order is marked as inferred")
 
-    def test_a_faithful_drawing_passes_and_a_changed_frame_is_stale(self):
+    def test_untextured_drawing_passes_pose_without_claiming_eye_tracking_and_a_changed_frame_is_stale(self):
         design, native = self.drawn_idle()
         r = self.motion()
-        self.assertEqual({g["action"]: g["state"] for g in r["groups"]}["待机"], "pass", r["groups"][0])
+        group = next(g for g in r["groups"] if g["action"] == "待机")
+        self.assertEqual(group["state"], "no_data", group)
+        self.assertEqual({k for k,v in group["checks"].items() if v != "pass"}, {"face_tracking", "torso_tracking"})
+        self.assertEqual(group["findings"], [])
         code = ("import sys, json; sys.path.insert(0, sys.argv[1]); from dnfmodel import motion; "
                 "print(json.dumps(motion.current_state('flowchar')))")
         state = json.loads(self.run_py(code))
-        self.assertEqual(state["待机"], "pass")
+        self.assertEqual(state["待机"], "no_data")
         self.assertEqual(state["跑步"], "unchecked")
         world = Image.new("RGBA", (500, 500))
         world.alpha_composite(figure(120, 50, (60, 60, 200, 255)), (225, 260))
@@ -524,11 +527,19 @@ class Report(Base):
     def test_the_agents_review_is_bound_to_the_frames(self):
         design, native = self.drawn_idle(bob=(0, 1, 0, -1))
         ids = [f["id"] for f in next(g for g in self.motion()["groups"] if g["action"] == "待机")["findings"]]
-        for fid in ids:
-            self.run_cli("motion", "flowchar", "--review", fid, "--verdict", "ok", "--note", "看过证据图：脚跟抬起，原版也有")
+        self.assertGreater(len(ids), 1)
+        for idx, fid in enumerate(ids):
+            note = "看过证据图，脚跟抬起，原版也有"
+            if idx == 1:
+                error = self.run_cli("motion", "flowchar", "--review", fid, "--verdict", "ok", "--note", note, ok=False)
+                self.assertIn("相同判词", error.stdout + error.stderr)
+            if idx:
+                note = f"{fid} 核对该段相邻帧，鞋跟与原版同相起伏"
+            self.run_cli("motion", "flowchar", "--review", fid, "--verdict", "ok", "--note", note)
         again = next(g for g in self.motion()["groups"] if g["action"] == "待机")
         self.assertEqual(again["findings"][0]["status"], "agent_ok")
-        self.assertEqual(again["state"], "pass", "every finding looked at and accepted: the group passes")
+        self.assertTrue(all(f["status"] == "agent_ok" for f in again["findings"]))
+        self.assertEqual(again["state"], "no_data", "accepting a finding does not supply missing facial detail")
         world = Image.new("RGBA", (500, 500))
         world.alpha_composite(figure(120, 50, (200, 60, 60, 255)), (225, 262))
         world.save(native / "0001.png")

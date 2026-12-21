@@ -69,6 +69,20 @@ figure { margin: 0; text-align: center; }
 figcaption { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
 canvas { image-rendering: pixelated; display: block; border-radius: 4px; max-width: 100%; }
 #stage canvas.new { cursor: crosshair; }
+#viewer.continuous { scrollbar-gutter: stable; }
+#viewer.continuous .title { flex-wrap: nowrap; white-space: nowrap; }
+#viewer.continuous .title h2 { overflow: hidden; text-overflow: ellipsis; }
+#viewer.continuous #unitSub { flex: none; }
+#timeline { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--accent); }
+#seekAll { flex: 1; min-width: 100px; accent-color: var(--accent); }
+#allStatus { color: var(--fixed); }
+#pilotGroups { justify-content: center; font-size: 13px; }
+#pilotGroups button[aria-current="true"] { color: var(--accent); border-color: var(--accent); }
+#pilotGroups span { color: var(--muted); }
+#referenceCard a, .simple .baseline { color: var(--accent); }
+#referenceCard img { display: block; max-width: 100%; max-height: 240px; margin: 6px auto 0; image-rendering: pixelated; }
+button:disabled { cursor: default; opacity: .55; }
+.top #project { max-width: min(330px, 70vw); }
 .controls { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 #info { font-size: 13px; min-height: 20px; }
 #strip { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 5px; }

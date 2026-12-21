@@ -30,6 +30,21 @@ TWO = [[238, 330], [284, 330]]
 
 
 class Reading(unittest.TestCase):
+    def test_grip_area_distinguishes_weak_contact_from_a_missing_weapon(self):
+        from kit import grip_check
+        old = Image.new("RGBA", (64, 64))
+        new = old.copy()
+        gun = old.copy()
+        old.paste("white", (10, 12, 27, 15))
+        gun.paste("white", (10, 12, 27, 15))
+        new.paste("white", (10, 12, 11, 15))
+        areas = grip_check.contact_area(old, new, gun, [(15, 15), (45, 45)])
+        self.assertEqual(areas[0], dict(point=1, original=51, new=3, review=True))
+        self.assertFalse(areas[1]["review"])
+        self.assertFalse(grip_check.contact_area(old, old, gun, [(15, 15)])[0]["review"])
+        self.assertFalse(grip_check.contact_area(new, old, gun, [(0, 0)])[0]["review"])
+        self.assertEqual(grip_check.contact_area(old, new, gun, []), [])
+
 
     def test_every_form_reads_the_same(self):
         self.assertEqual(grips.parse({"grip": [262, 330]}), dict(kind="set", points=[[262, 330]], source="reference"))

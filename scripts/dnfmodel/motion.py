@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw
 from .common import UserError, env, now, out_dir, patch_data, read_json, write_json
 from . import plan as plans
 
-ANALYSIS = 1
+ANALYSIS = 2
 
 
 def _kit():
@@ -381,6 +381,7 @@ TRIAL = dict(
 )
 
 FAMILY_EXTRA = {
+    "hover": ["region_jump", "integrity", "palette", "colors", "face", "height"],
     "idle": ["heel_lift", "region_jump", "hold", "integrity", "palette", "colors", "face", "height"],
     "battle_idle": ["heel_lift", "region_jump", "hold", "integrity", "palette", "colors", "face", "height"],
     "walk": ["arm_swing", "far_arm", "same_side", "feet_alternate", "support_side", "torso_lean", "arm_chain",
@@ -390,7 +391,7 @@ FAMILY_EXTRA = {
     "jump": ["jump_order", "order", "region_jump", "flash", "hold", "integrity", "palette", "colors", "face", "height"],
 }
 FAMILY_EXTRA_DEFAULT = ["order", "region_jump", "flash", "hold", "integrity", "palette", "colors", "face", "height"]
-CORE_FAMILIES = ("idle", "battle_idle", "walk", "run", "jump")
+CORE_FAMILIES = ("hover", "idle", "battle_idle", "walk", "run", "jump")
 # Checks that need hand or joint points (class data or the agent's --points). Without them the agent judges the hands board:
 # the group lists them under agent_needed ("还要看图") and they never count as passed, but they do not hold the group's
 # other checks back as "no data".
@@ -800,7 +801,7 @@ def image_checks(name, slots, rule, orig, new, orig_images, new_images):
                 bad = True
                 add("hold", f"原版第 {slots[run[0]] + 1}–{slots[run[-1]] + 1} 帧轮廓相同（停留姿势，按像素推断）",
                     "新版相邻格轮廓变化 " + "、".join(f"{c:.0%}" for c in ch), run, "medium",
-                    "原版在这里定格，新版每格都不一样，播放时会抖：可以用同一幅新画稿填这几格（原版也是这么做的），或者把差异改小。")
+                    "原版在这里定格，新版每格都不一样，播放时会抖：对照原版固定躯干、脚或脸，仅保留原版需要的局部变化，不得复制整帧。")
         states["hold"] = "flag" if bad else "pass"
 
     if "flash" in checks:
@@ -1436,7 +1437,7 @@ class Context:
         """dict(rule, slots, orig, new, orig_images, new_images, holds) for one action; orig/new None when not drawn or no
         original."""
         slots = slots or self.groups[name]
-        rule = self.motion.rules_for(name, self.data, self.rules)
+        rule = self.motion.rules_for(name, self.data, self.rules, slots=slots)
         g = dict(name=name, slots=slots, rule=rule, orig=None, new=None, orig_images=None, new_images=None,
                  drawn=[s for s in slots if s in self.have])
         if self.orig_info["source"] == "layers":
@@ -1480,6 +1481,8 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
     native, have, orig_info = ctx.native, ctx.have, ctx.orig_info
     reviews = _reviews(design)
     migrated = {}  # reviews written under the old position-based ids, found again under the new id
+    from .continuity import Inspector
+    inspector = Inspector(ctx)
     current_clips = clips_sha(design)
     equipment = ((data.get("weapon") or {}).get("kind"))
     results, findings = [], []
@@ -1513,18 +1516,27 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
         found, states = check_group(name, slots, orig, new, rule, frames_text)
         more, more_states = image_checks(name, slots, rule, orig, new, g["orig_images"], g["new_images"])
         found += more
+        if g["orig_images"] and g["new_images"]:
+            details, extra, part_states, dependencies = inspector.group(name, slots, rule, orig)
+            entry.update(continuity=details, dependencies=dependencies)
+            for f in extra:
+                f["continuity"] = True
+            found.extend(extra)
+            states.update(part_states)
         states.update({k: v for k, v in more_states.items() if k not in states or states[k] != "flag"})
         for c in all_checks:
             states.setdefault(c, "no_data")
         shas = {str(s): ctx.sha(s) for s in slots}
         _assign_ids(found, lambda f: f"{name}:{f['check']}:{'-'.join(map(str, f['frames']))}")
         for f in found:
-            f["label"] = LABELS.get(f["check"], f["check"])
+            f["label"] = LABELS.get(f["check"], f.get("label", f["check"]))
             f["priority"] = _priority(f, rule["family"], g["holds"])
             r = _review_of(f, reviews, migrated)
             f["status"] = "open"
-            if r and all(shas.get(str(fr - 1)) == r["frames_sha"].get(str(fr - 1)) for fr in range(min(f["frames"]), max(f["frames"]) + 1)
-                         if str(fr - 1) in shas):
+            # A judgement is for one measurement of a complete take, including related support phases.
+            context = dict(shas, **entry.get("dependencies", {}))
+            f["evidence_key"] = evidence_key(f, entry, context, orig_info.get("fingerprint"))
+            if r and r.get("frames_sha") == context and r.get("evidence") == f["evidence_key"]:
                 f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}[r["verdict"]]
                 f["review_note"] = r["note"]
         if found and write:
@@ -1555,13 +1567,13 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
                      "no_data" if any(v == "no_data" for k, v in states.items() if k not in NEEDS_POINTS) else "pass",
                      head_source=(new[0].get("source") or {}).get("head"), original_source=orig_info["source"],
                      original_fingerprint=orig_info.get("fingerprint"),
-                     rule=dict(prompt=rule["prompt"], known=rule["known"], inferred=rule["inferred"], review=rule["review"]))
+                     rule=dict(candidates=rule.get("candidates", []), prompt=rule["prompt"], known=rule["known"], inferred=rule["inferred"], review=rule["review"]))
         findings += found
         results.append(entry)
     ident = identity_checks(design, data, ctx.groups, have, native, rules, ctx.override, orig=lambda s: ctx.image("orig", s))
     _assign_ids(ident["findings"], _identity_base, old_prefix=lambda f: f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames'][:2]))}")
     for f in ident["findings"]:
-        f["label"] = LABELS.get(f["check"], f["check"])
+        f["label"] = LABELS.get(f["check"], f.get("label", f["check"]))
         f["priority"] = "high" if f["severity"] == "problem" else "low"
         # Bound to every frame the comparison measured (the group or batch and the confirmed sample), as measured now.
         f["frames_sha"] = {str(s): ctx.sha(s) for s in f.pop("measured", None) or [fr - 1 for fr in f["frames"]]}
@@ -1711,7 +1723,11 @@ def current_state(design, data=None):
         for s in slots:
             if s not in shas:
                 shas[s] = plans.frame_sha(design, data, s)
-        if not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots) \
+        dependencies = g.get("dependencies", {})
+        for k in dependencies:
+            if int(k) not in shas:
+                shas[int(k)] = plans.frame_sha(design, data, int(k))
+        if any(shas[int(k)] != v for k,v in dependencies.items()) or not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots) \
                 or _original_changed(g, design, client):
             out[name] = "stale"
         else:
@@ -1742,6 +1758,12 @@ def missing_original_text(pid, files):
             f"先运行 dnfmodel patch {pid} composites 重新整理原版（需要游戏客户端）。")
 
 
+def evidence_key(f, group, context, fingerprint):
+    material = [ANALYSIS, group.get("rules_version"), group.get("clips_sha"), group.get("equipment"),
+                fingerprint, f["id"], f["expected"], f["actual"], context]
+    return hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
+
+
 def review(pid, finding, verdict, note):
     """The agent looked at the evidence of one finding: ok (the measurement was misleading) or redraw. Bound to the pixels the
     finding measured (as the report recorded them), never to whatever the files are now."""
@@ -1757,15 +1779,28 @@ def review(pid, finding, verdict, note):
         raise UserError(f"报告里没有 {finding}。先运行 dnfmodel motion {row['id']}，用报告里的 id。")
     if hit:
         group = next(g for g in report["groups"] if any(f["id"] == finding for f in g.get("findings", [])))
-        shas = group.get("frames_sha", {})
+        shas = {**group.get("frames_sha", {}), **group.get("dependencies", {})}
+        if not hit.get("evidence_key") or not _group_current(group, _kit()[0].load_rules()["version"], clips_sha(design), (data.get("weapon") or {}).get("kind")):
+            raise UserError("旧规则或动作表的审片证据已过期，请先重新运行 motion。")
+        if any(plans.frame_sha(design, data, int(k)) != v for k,v in shas.items()):
+            raise UserError("动作或关联步相画面已变，请重跑 motion 后复核。")
     elif ident.get("frames_sha"):
         shas = ident["frames_sha"]
     else:  # a report from before identity findings kept their pixels: nothing to bind to but the measured frames' range
         raise UserError(f"{finding} 来自旧版报告，没有记下测量时的画面。先重新运行 dnfmodel motion {row['id']}，再按新报告复核。")
     target = folder(design) / "reviews.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    plans.update_json(target, lambda reviews: reviews.__setitem__(
-        finding, dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=shas)))
+    def save(reviews):
+        if hit and verdict == "ok":
+            repeated = [x for x in group["findings"] if x["id"] != finding
+                        and reviews.get(x["id"], {}).get("verdict") == "ok"
+                        and reviews[x["id"]].get("frames_sha") == shas
+                        and "".join(reviews[x["id"]]["note"].split()) == "".join(note.split())]
+            if repeated:
+                raise UserError(f"同组的 {repeated[0]['label']} 已使用相同判词。请说明本条 {hit['label']} 的问题帧、原版差异和放行依据。")
+        reviews[finding] = dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=shas,
+                                evidence=(hit or ident).get("evidence_key"), expected=(hit or ident)["expected"], actual=(hit or ident)["actual"])
+    plans.update_json(target, save)
     return dict(project=row["id"], finding=finding, verdict=verdict)
 
 
@@ -1801,7 +1836,7 @@ def original_summary(pid, log=None):
     orig_rows, info = original(design, data, log)
     out = []
     for name, slots in plans.clips(design).items():
-        rule = motion.rules_for(name, data, rules)
+        rule = motion.rules_for(name, data, rules, slots=slots)
         if info["source"] == "layers":
             rows = _layer_rows(orig_rows, slots)
         else:

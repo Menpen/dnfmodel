@@ -414,7 +414,7 @@ class Review1(Base):
             base = f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames']))}"
             self.assertTrue(f["id"] == base or f["id"].startswith(base + ":h"), f["id"])
         self.assertEqual(len({f["id"] for f in found}), len(found))
-        # A review written with the old id (position appended) still counts after the next run.
+        # Keep the legacy id migration, but never auto-accept a verdict that lacks measurement evidence.
         f = found[0]
         group = next(g for g in rep["groups"] if any(x["id"] == f["id"] for x in g.get("findings", [])))
         old = f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames']))}:0"
@@ -423,8 +423,16 @@ class Review1(Base):
                                                                          ensure_ascii=False), "utf-8")
         self.run_cli("motion", PID, "--json")
         again = next(x for g in self.report(design)["groups"] for x in g.get("findings", []) if x["id"] == f["id"])
+        self.assertEqual(again["status"], "open")
+        path = design / "motion" / "reviews.json"
+        records = json.loads(path.read_text("utf-8"))
+        self.assertIn(f["id"], records)
+        record = records[f["id"]]
+        record.update(evidence=f["evidence_key"], frames_sha={**group["frames_sha"], **group.get("dependencies", {})})
+        path.write_text(json.dumps({old: record}), "utf-8")
+        self.run_cli("motion", PID, "--json")
+        again = next(x for g in self.report(design)["groups"] for x in g.get("findings", []) if x["id"] == f["id"])
         self.assertEqual(again["status"], "agent_ok")
-        self.assertIn(f["id"], json.loads((design / "motion" / "reviews.json").read_text("utf-8")))
 
     # ------------------------------------------------------------ 15. identity reviews bound to measured pixels
 

@@ -197,7 +197,7 @@ def rules_for(name, data=None, rules=None, slots=None):
     if not entry:
         gap = "这个职业还没有手写的动作指南，只用通用动作规则和本机原版测量。"
     elif not applies:
-        gap = f"职业指南按 {entry.get('frames')} 帧的骨架写的，本工程 {data.get('frames')} 帧，职业帧号不适用，只用通用规则。"
+        gap = f"该帧数没有手写的动作指南。职业指南按 {entry.get('frames')} 帧的骨架写的，本工程 {data.get('frames')} 帧，职业帧号不适用，只用通用规则。"
     elif mismatch:
         gap = mismatch
     facts = []
@@ -208,7 +208,14 @@ def rules_for(name, data=None, rules=None, slots=None):
         facts += [dict(f, source=word(f["source"])) for f in _facts(action.get("inferred"), "inferred", "action", "职业规则")]
     facts += _facts(project.get("known"), "known", "project", "project")
     facts += _facts(project.get("inferred"), "inferred", "project", "project")
-    return dict(name=name, family=family, family_label=fam["label"], loop=bool(loop),
+    # Candidate spans supplement existing groups. Do not alter user clip boundaries or claim an ANI sequence.
+    candidates = [c for c in entry.get("candidates", []) if any(c["frames"][0] <= s+1 <= c["frames"][1] for s in slots)] if applies and slots else []
+    for candidate in candidates:
+        lo, hi = candidate["frames"]
+        facts.append(dict(kind="inferred", scope="action", text=f"{lo}–{hi} {candidate['label']}（调用与时序待验证）", source=candidate["source"]))
+    if role == "gunner" and applies and slots and any(24 <= s+1 <= 55 or 77 <= s+1 <= 103 for s in slots):
+        prompt.append("For standing shots keep both boot anchors and the pelvis fixed through recoil. Follow the source on turns, weight transfers and walking shots.")
+    return dict(name=name, candidates=candidates, family=family, family_label=fam["label"], loop=bool(loop),
                 loop_source="project" if "loop" in project else "class" if "loop" in action else "family (推断)",
                 checks=list(fam["checks"]), prompt=prompt, review=fam["review"],
                 known=[f["text"] for f in facts if f["kind"] == "known"],

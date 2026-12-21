@@ -141,8 +141,9 @@ def project_status(row):
     def put(module, status, detail):
         # An approval given earlier that only has to be seen again (older record, changed pixels) does not put the modules
         # after the pilot back to "waiting for the pilot" (review3 M5): the player is asked to look again instead.
-        if (module in enabled and module in AFTER_PILOT and status == "todo" and data and not pilot_info["approved"]
-                and not pilot_info.get("approved_record") and pilot):
+        if (module in enabled and module in AFTER_PILOT and data and not pilot_info["approved"]
+                and ((pilot_info.get("four_required") and status in ("todo", "in_progress"))
+                     or (status == "todo" and not pilot_info.get("approved_record") and pilot))):
             status, detail = "waiting", "玩家确认小样后开始。" + (detail or "")
         mods[module] = dict(status=status if module in enabled else ("skipped" if status != "done" else "done"), detail=detail)
 
@@ -160,7 +161,11 @@ def project_status(row):
     else:
         got = [s for s in pilot if s in have]
         names = "、".join(pilot_info["actions"])
-        if not pilot and total and len(have) >= total:
+        if pilot_info.get("group_problem"):
+            put("pilot", "check", pilot_info["group_problem"])
+        elif pilot_info.get("four_required") and pilot and len(got) == len(pilot) and not pilot_info["reviewed"]:
+            put("pilot", "check", "四组小样已画完，待复审固定画框连播。")
+        elif not pilot and total and len(have) >= total:
             put("pilot", "done", "动作已全部完成。")
         elif pilot and len(got) == len(pilot):
             put("pilot", "done", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "，" +
@@ -193,7 +198,7 @@ def project_status(row):
             f"缺帧 {len(latest['missing'])}。" + again + hold + covered)
     else:
         put("weapon_fit", "todo" if not have else "check", ("还没做握点检查。" + hold) if have else "")
-    package = _package(design, data) if builds and data else dict(state="none")
+    package = _package(design, data) if data and (builds or (env.DESIGN / design / "sealed.json").exists()) else dict(state="none")
     if builds and package["state"] in ("old", "unknown"):
         # The frames changed after the build (review3 M4): the package on disk is not what the workbench shows.
         from .export import old_package_text
@@ -219,7 +224,17 @@ def project_status(row):
                       after=after or "ask", after_by=after_by, approval_note=pilot_info.get("approval_note", ""),
                       full_done=bool(total and len(have) >= total), built=bool(builds),
                       grip_unverified=[s for s in unverified if s in pilot])
-    production = _production(design, data)
+    for key in ("four_required", "missing_groups", "group_problem", "reviewed", "review_note", "groups"):
+        if key in pilot_info:
+            pilot_view[key] = pilot_info[key]
+    seal = read_json(env.DESIGN / design / "sealed.json", {}) if data else {}
+    if seal:
+        # stage.summary can write a pose cache. A frozen workspace must stay byte-identical on resume.
+        current = (seal.get("id") == row["id"] and seal.get("design") == design
+                   and package.get("state") == "current" and seal.get("sha256") == package.get("sha256")
+                   and seal.get("frames_digest") == package.get("digest"))
+        seal = dict(seal, current=current)
+    production = {} if seal.get("current") else _production(design, data)
     decisions = _decisions(design) if data or brief else []
     # patch.json starts with the placeholder "TODO path" when `new` had no picture (regression D-5): that is no reference
     references = [x for x in [(data.get("character") or {}).get("reference_image")] if x and not str(x).startswith("TODO")]
@@ -229,7 +244,7 @@ def project_status(row):
     from . import history
     interrupted = "\n".join(x for x in (history.pending_text(row["id"]),
                                          plans.interrupted_import_text(design) if design else "") if x)
-    return dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
+    result = dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
                 interrupted=interrupted,
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
@@ -239,6 +254,17 @@ def project_status(row):
                 builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
                 modules=ordered, brief_pending=pending, last_activity=last_activity(row),
                 next=next_step(ordered, issues, pending, data, pilot_view, design, production, decisions))
+    if seal:
+        result["seal"] = seal
+        if seal["current"]:
+            result["stage"] = "已封版"
+            result["next"] = ("封版副本。离线回读已通过。" +
+                              ("外观已签收。" if seal.get("appearance") else "外观未记录签收。") +
+                              ("玩家已实机确认。" if seal.get("in_game") else "实机未确认。") +
+                              "历史问题单保留。要继续修改请先另存工程。")
+        else:
+            result["next"] = "当前成品与封版不同，旧签收不适用。" + result["next"]
+    return result
 
 
 def _decisions(design):
@@ -322,7 +348,7 @@ def urgent_next(design, issues=None, decisions=None):
 def next_step(mods, issues, pending, data, pilot=None, design=None, production=None, decisions=None):
     text = _next_step(mods, issues, pending, data, pilot, design, production, decisions)
     exported = (production or {}).get("exported") or {}
-    if exported.get("current") and data and not decisions and not urgent_next(design, issues, decisions):
+    if exported.get("current") and data and not ((pilot or {}).get("four_required") and not pilot.get("approved")) and not decisions and not urgent_next(design, issues, decisions):
         # The same fact the workbench shows first: exported from exactly these frames. What is still open is listed after it
         # and does not hold the export back (the stage phase alone used to read "第二步" here after an export).
         files = exported.get("files") or {}
@@ -345,7 +371,10 @@ def _next_step(mods, issues, pending, data, pilot=None, design=None, production=
         return urgent
     if production.get("no_clips"):
         return production.get("next") or "这个工程没有动作分段（clips.json），没法按动作检查：先整理 clips.json。"
-    again = plans_again(design)
+    # Reapproving the whole pilot also renews its individual actions. Defer other
+    # reapproval requests until the player has seen the revised four-group sequence.
+    pilot_pending = pilot.get("four_required") and not pilot.get("approved")
+    again = [] if pilot_pending else plans_again(design)
     if again:
         names = "、".join(again)
         return (f"玩家确认过的{names}已按要求重画，请玩家在工作台再看一遍；满意后运行 "
@@ -353,6 +382,12 @@ def _next_step(mods, issues, pending, data, pilot=None, design=None, production=
     finished = pilot.get("full_done") or pilot.get("built")  # an old project already past the pilot: never send it back there
     if by.get("base_design", {}).get("status") in ("todo", "in_progress") and not finished:
         return "完成角色设定（dnfmodel bible），再画小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
+    if pilot_pending:
+        finished = False
+        if pilot.get("group_problem"):
+            return pilot["group_problem"]
+        if pilot.get("drawn") == len(pilot.get("slots") or []) and not pilot.get("reviewed"):
+            return "在审核台固定镜头连播四组小样，核对头脸、轮廓、服饰、重心及装备，记录 pilot <工程> review --note 后请玩家确认。"
     if by.get("pilot", {}).get("status") in ("todo", "in_progress"):
         names = "、".join(pilot.get("actions") or []) or "待机和跑步"
         return (f"画小样：{names}，已画 {pilot.get('drawn', 0)}/{len(pilot.get('slots') or [])} 帧。"
@@ -373,7 +408,8 @@ def _next_step(mods, issues, pending, data, pilot=None, design=None, production=
         again = (pilot.get("approval_note") + "。") if pilot.get("approval_note") else ""
         check = production.get("self_check") if production.get("phase") == "phase1a" else ""
         before = f"请玩家看之前先自查：{check}。" if check else ""
-        return f"{again}小样已画完。{before}请玩家在工作台看待机和跑步并确认（确认后运行 dnfmodel pilot <工程> approve）。{follow}"
+        what = "四组小样连播" if pilot.get("four_required") else "待机和跑步"
+        return f"{again}小样已画完。{before}请玩家在工作台看{what}并确认（确认后运行 dnfmodel pilot <工程> approve --note 玩家原话）。{follow}"
     if pilot.get("approved") and pilot.get("after") == "stop" and data.get("frames") and \
             by.get("full_motion", {}).get("status") not in ("done",):
         return ("玩家只要小样，已经确认。小样随时可以在工作台看、存快照；导出 NPK 装进游戏需要画完全部 "
