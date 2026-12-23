@@ -1240,7 +1240,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup")
+COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup", "craft")
 
 
 def main(argv=None):

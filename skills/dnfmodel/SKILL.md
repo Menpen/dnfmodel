@@ -27,12 +27,25 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 - 整身替换，产出 NPK 和左原版、右新版的对比 GIF；
 - 保留原版装备：武器、时装其他图层由游戏照常叠加，人物空手画；女格斗家默认对照拳套；
-- 贴近 DNF 原版像素风，只用当前会话自己的看图和出图能力，不用付费服务；
-- 新工程先做休闲待机、战斗待机、走路和奔跑四组小样，连播复审、玩家认可并同意继续后再做全套。旧工程按原记录接续。
+- 贴近 DNF 原版像素风，不用付费服务，工艺按下一节自动选；
+- 旧工艺的新工程先做休闲待机、战斗待机、走路和奔跑四组小样，连播复审、玩家认可并同意继续后再做全套。旧工程按原记录接续。
 
-玩家没提就**不要提** ElevenLabs、视频模型、Buff、觉醒、配音、音效、预算。
+玩家没提就**不要提** ElevenLabs、Buff、觉醒、配音、音效、预算，也不主动讲视频模型等技术细节。例外：新工艺第一次要下载约 35GB 并接受模型许可，必须由玩家本人同意。
 
-## 新角色主路径（女格斗家约 5 轮）
+## 先选工艺
+
+新角色在建工程之前运行一次：
+
+```
+dnfmodel craft --role <职业> --name <角色名> --json
+```
+
+- `route` 为 `new`：走新工艺（本机先录动作，再落成像素），改读 [video-craft](references/video-craft.md)，不走下面的主路径。`trial` 为真时先告诉玩家这台电脑没测过，只录一段试。玩家只在四处停下：同意下载、挑定妆图、看试录、验收成品。
+- `route` 为 `old`：走下面的主路径。`tell_player` 为真时把 `reason` 用一句话告诉玩家，不解释术语。
+- 玩家点名要哪种就加 `--prefer new` 或 `--prefer old`，`warnings` 里的条件不足先说清楚。
+- 继续已有工程一律按原来的工艺，不切换。`ambiguous` 为真（两种工艺里各有一份同名角色）时，先问玩家接哪一份。
+
+## 新角色主路径（旧工艺，女格斗家约 5 轮）
 
 **第 1 轮：玩家发图 → 小样**
 
@@ -68,7 +81,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 ## 其他请求
 
-先 `dnfmodel projects --json` 看已有工程。
+先 `dnfmodel projects --json` 看已有工程。里面没有的角色，再用 `dnfmodel craft --name <角色名> --json` 看是不是新工艺做的（`route` 为 `new` 且 `project` 有值）。
 
 | 玩家说的 | 你做的 | 先读 |
 |---|---|---|
@@ -106,6 +119,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 ```
 dnfmodel doctor | game [--list | --set 路径] | workspace | catalog [职业] | projects | find | status | resume
+dnfmodel craft [--role 职业] [--name 角色名] [--prefer new|old] [--set 工具包文件夹 | --forget]
 dnfmodel stage <ID> [--batches N | --agent-ok 动作 | --attempt 动作 ... | --ask ...]
 dnfmodel new <ID> --role 职业 --name 角色名 [--reference 图片] [--weapon 装备]
 dnfmodel brief set|note|defaults|show <ID> ...      bible <ID> init|sync|show
