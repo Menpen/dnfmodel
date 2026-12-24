@@ -197,6 +197,14 @@ class Character:
         # both sides seem to shake ("原版和新版都在抖").
         box = list(box or u["box"])
         grid = render.layout(box[2] - box[0], box[3] - box[1], len(u["frames"]))
+        if side == "mannequin":
+            # Same validated native body as the pose sheet. Its world-space crop and cell order
+            # must match both review atlases. Never cache a client layer under a drawing version.
+            from dnfmodel.sheet import _mannequins
+            with render.lock:
+                originals = (self.source.native_world(i) for i in u["frames"])
+                bodies = _mannequins(self.ident, u["frames"], originals)
+                return render.atlas([body.crop(tuple(box)) for body in bodies], grid)
         stamp = self.reference_version(u["frames"]) if side == "native" else u["version"]
         choice = self.preview.normalize(weapon) if self.preview else int(bool(weapon))
         signature = self.preview.signature if self.preview else "legacy"
@@ -318,6 +326,11 @@ class Project:
                        weapon_default=getattr(a, "weapon_default", None),
                        preview_signature=getattr(a, "preview_signature", None),
                        weapon_note=getattr(a, "weapon_note", None), units=units)
+            if a.kind == "character":
+                # Partial review omits unfinished groups, including any missing tail.
+                total = getattr(getattr(a, "P", None), "frames", None)
+                if total is not None:
+                    row["frame_count"] = total
             if error:
                 row["error"] = error
             rows.append(row)
@@ -409,7 +422,8 @@ def make_handler(project):
                     return self._frame_edit(int(q["slot"]))
                 if url.path in ("/frame", "/atlas"):
                     asset, side = project.assets[q["asset"]], q["side"]
-                    if side not in ("native", "new"):
+                    mannequin = side == "mannequin" and url.path == "/atlas" and isinstance(asset, Character)
+                    if not mannequin and side not in ("native", "new"):
                         raise ValueError("side")
                     weapon = q.get("weapon", "0") if getattr(asset, "preview", None) else q.get("weapon") == "1"
                     box = None
@@ -471,9 +485,18 @@ def idle_watch():
             os._exit(0)
 
 
+def watch_parent():
+    # The server owns the only writer. EOF also covers abrupt server exits.
+    sys.stdin.buffer.read()
+    os._exit(0)
+
+
 def main():
     ident, port = sys.argv[1], int(sys.argv[2])
+    # On Windows a blocking stdin read can hold a CRT lock needed by NumPy's DLL loader.
     project = Project(ident)
+    if os.environ.get("DNF_WORKER_PARENT_PIPE") == "1":
+        threading.Thread(target=watch_parent, daemon=True).start()
     threading.Thread(target=idle_watch, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(project))
     print(f"worker {ident} on {port}: {list(project.assets)}", flush=True)

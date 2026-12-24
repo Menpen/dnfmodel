@@ -1,0 +1,6 @@
+{
+ "说明": "A 的 2310 套统计. 浅=亮度170以上的格超过33%; 深=亮度60以下超过45%; 其余中",
+ "浅": "PALE CHARACTER: lit cloth is one big area of almost pure white, its shadow only 2 further tones in long vertical bands. The solid dark covers 10-20 percent of the figure and sits right beside the white. No black contour: each outline is one square wide in a deeper tone of the material inside it, about 60 percent as bright (lavender-grey beside white, coral-brown beside skin, ochre beside gold).",
+ "中": "MID-TONE CHARACTER: about a third of the figure is solid dark cloth in connected shapes, about a fifth is bright. Each outline is one square wide in the darkest tone of the material inside it, a bit under half as bright; only dark cloth has a near-black outline. The outline changes colour with the material: mauve-grey around white and off-white, ochre-brown around cream, deep wine around pink or red, coral-brown only around skin. Never one single outline colour around the whole figure.",
+ "深": "DARK CHARACTER: over half of the figure is solid dark cloth, but every dark material still shows 3 to 4 close tones as wide bands so the folds stay readable. Bright accents are few and connected into one line or one patch. Dark cloth has a near-black outline; skin, hair and white parts keep their own coloured outline, about half as bright as the part inside."
+}

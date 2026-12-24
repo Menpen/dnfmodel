@@ -94,7 +94,25 @@ class GameScenarios(unittest.TestCase):
             status = self.js("status", pid)
             self.assertEqual(status["frames"]["total"], data["frames"])
             pilot = next(m for m in status["modules"] if m["id"] == "pilot")
-            self.assertEqual(pilot["status"], "done")
+            evidence = self.js("pilot", pid, "show")
+            self.assertTrue(evidence["four_required"])
+            self.assertTrue(set(evidence["slots"]) <= set(slots))
+            self.assertEqual(pilot["status"], "check", "pixels alone cannot complete a four-group pilot")
+            self.assertIsNone(evidence["approved"])
+            self.assertFalse(evidence["reviewed"])
+            if pid == "t_fighter":
+                self.assertEqual([g["id"] for g in evidence["groups"]], ["idle", "battle_idle", "walk", "run"])
+                self.assertEqual(evidence["slots"], list(range(25)))
+                self.js("pilot", pid, "review", "--note", "合成占位测试，模拟连播记录")
+                checked = self.js("status", pid)
+                self.assertTrue(checked["pilot"]["reviewed"])
+                self.assertIsNone(checked["pilot"]["approved"])
+                self.assertEqual(next(m for m in checked["modules"] if m["id"] == "pilot")["status"], "done")
+            else:
+                self.assertEqual(evidence["missing_groups"], ["战斗待机"])
+                refused = self.cli("pilot", pid, "review", "--note", "合成测试", ok=False)
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn("战斗待机", refused.stderr)
         frames = {p: json.loads((self.work / "design" / p / "patch.json").read_text("utf-8"))["frames"] for p in ("t_fighter", "t_gunner")}
         self.assertNotEqual(frames["t_fighter"], frames["t_gunner"], "two different skeletons")
 

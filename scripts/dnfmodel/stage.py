@@ -9,8 +9,8 @@
 
 Phases (the player never needs these names; status turns them into plain next steps):
 
-- phase1a  the pilot: casual idle and run (plan.pilot), shown armed next to the original. The player approves it.
-- phase1b  after the player said "满意继续全套" (brief scope.after_pilot=full): battle idle, walk and the normal jump, plus
+- phase1a  the pilot: both idles, walk and run (plan.pilot), shown armed next to the original. The player approves it.
+- phase1b  after the player said "满意继续全套" (brief scope.after_pilot=full): the normal jump, plus
            other idle/run loops of the class. The agent checks and repairs them itself, then shows them to the player once.
 - phase2   every other action, in batches by pose (standing, low, lying never share a row), phase (wind-up, charge, hold
            and landing first) and hold time; fast transitions last.
@@ -53,10 +53,10 @@ KEY_PHASE = re.compile("起手|准备|预备|蓄力|蓄|定格|落地|着地|收
 PHASES = ("setup", "phase1a", "await_scope", "stopped", "phase1b", "phase2", "final", "done")
 PHASE_TEXT = {
     "setup": "还没建立职业工程",
-    "phase1a": "第一步：小样（待机和跑步）",
+    "phase1a": "第一步：常用动作小样",
     "await_scope": "小样已确认，等玩家决定要不要做全套",
     "stopped": "玩家只要小样，停在这里（随时可以接着做全套）",
-    "phase1b": "第二步：常用动作（战斗待机、走路、跳跃）",
+    "phase1b": "第二步：补齐其余常用动作",
     "phase2": "第三步：其余动作，分批画",
     "final": "全部画完并自查过，等玩家看全套",
     "done": "已导出最新版本",
@@ -347,8 +347,10 @@ def _motion_findings(report, name, reviews=None, shas=None):
         frames = [fr - 1 for fr in range(min(f.get("frames") or [0]), max(f.get("frames") or [0]) + 1)]
         bound = (r or {}).get("frames_sha") or {}
         # every frame the review was bound to (the group, or for consistency findings every measured frame) as it is now
-        keys = {str(s) for s in frames} | set(bound)
-        if r and frames and all((shas or {}).get(int(k)) == bound.get(k) for k in keys if (shas or {}).get(int(k))):
+        keys = set(bound) if f.get("continuity") else {str(s) for s in frames} | set(bound)
+        if f.get("continuity") and (not r or r.get("evidence") != f.get("evidence_key")):
+            r = None
+        if r and frames and bound and all((shas or {}).get(int(k)) == bound.get(k) for k in keys):
             f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}.get(r.get("verdict"), f.get("status"))
         out.append(f)
     return out
@@ -421,7 +423,7 @@ def _context(design, data):
     shas = {s: plans.frame_sha(design, data, s) for s in have}
     families = {}
     for name in groups:
-        r = kmotion.rules_for(name, data, rules)
+        r = kmotion.rules_for(name, data, rules, slots=groups[name])
         families[name] = dict(family=r["family"], label=r["family_label"], gap=r["gap"],
                               tier=kmotion.review_for(name, data.get("motion_review")).get("tier"))
     return groups, have, shas, families
@@ -446,7 +448,8 @@ def _phase_groups(design, data, groups, families, pilot):
                         "看原版总图确认后在 clips.json 改名，或在 patch.json motion_rules 里给那一组写 family。")
     if not any(families[a]["family"] == "idle" for a in groups):
         gaps.append("没找到休闲待机这一组：小样用的是推断的帧，先看原版总图确认。")
-    if not any(families[a]["family"] == "run" for a in groups):
+    # A class-specific movement check (e.g. hover) can still be the pilot's running action.
+    if not any(g["id"] == "run" for g in pilot["groups"]) and not any(families[a]["family"] == "run" for a in groups):
         gaps.append("没找到跑步这一组：小样用的是推断的帧，先看原版总图确认。")
     unnamed = [a for a in groups if a.startswith("待辨认")]
     if unnamed:
@@ -613,6 +616,8 @@ def _compute(design, data, limit=3):
     sc = scope(design)
     p1a, p1b, p2, gaps = _phase_groups(design, data, groups, families, pilot)
     gaps = plans.clip_problems(design) + gaps
+    if pilot["group_problem"]:
+        gaps.insert(0, pilot["group_problem"])
     # Without action groups nothing can be checked group by group: never "drawn and checked", whatever the frame count says.
     no_clips = not groups
     grouped = {s for v in groups.values() for s in v}
@@ -629,12 +634,12 @@ def _compute(design, data, limit=3):
     dirty = dirty or fresh
     _pose_of(rows, poses, families)
     beyond = [s for s in have if s not in set(pilot["slots"])]
-    legacy = sc["by"] == "unknown" and not sc["brief"] and bool(beyond)
+    legacy = not pilot["four_required"] and sc["by"] == "unknown" and not sc["brief"] and bool(beyond)
     total = data.get("frames")
     full = bool(total) and len(have) >= total
     # The player approved the pilot once (an older record without its pixels, or pixels changed since) and the work went on
     # past it: they are asked to look again (waiting "reapprove"), the project is not sent back to step one (review3 M5).
-    look_again = (not pilot["approved"] and bool(pilot.get("approved_record")) and bool(beyond)
+    look_again = (not pilot["four_required"] and not pilot["approved"] and bool(pilot.get("approved_record")) and bool(beyond)
                   and all(s in have for s in pilot["slots"]))   # pilot frames missing (an earlier snapshot): draw them first
     if not data:
         phase = "setup"
@@ -717,26 +722,52 @@ def _batches(c, data, design, limit=3, size=24):
         g = by[a]
         return [s for s in g["slots"] if s + 1 in g["drawn"]["missing"]]
 
-    def batch(actions, reason, phase_name):
-        slots = [s for a in actions for s in need(a)]
+    strict = c["pilot"]["four_required"]
+    if strict:
+        size = plans.SHEET_LIMIT
+
+    def batch(actions, reason, phase_name, slots=None):
+        slots = slots if slots is not None else [s for a in actions for s in need(a)]
         rows = []
         for a in actions:
             kinds = dict(zip(by[a]["slots"], by[a].get("pose_rows") or []))
-            todo = need(a)
+            todo = [s for s in need(a) if s in slots]
             rows += [dict(r, action=a) for r in _rows_of(dict(slots=todo, pose_rows=[kinds.get(s, "unknown") for s in todo]))]
         return dict(actions=actions, slots=slots, frames_text=_frames_text(slots), reason=reason, phase=phase_name,
                     poses=sorted({by[a].get("pose", "unknown") for a in actions}), rows=rows)
 
+    def sheets(actions, reason, phase_name):
+        if not strict:
+            return [batch(actions, reason, phase_name)] if actions else []
+        result, names, slots = [], [], []
+        for a in actions:
+            part = need(a)
+            long_clip = len(by[a]["slots"]) > size
+            if slots and (long_clip or len(slots) + len(part) > size):
+                result.append(batch(names, reason, phase_name, slots))
+                names, slots = [], []
+            if long_clip:  # keep its final partial sheet separate even when earlier frames are already drawn
+                for i in range(0, len(part), size):
+                    result.append(batch([a], reason, phase_name, part[i:i + size]))
+            elif part:
+                names.append(a)
+                slots.extend(part)
+        if slots:
+            result.append(batch(names, reason, phase_name, slots))
+        return result[:limit]
+
     if phase == "phase1a":
+        if strict and c["pilot"]["recorded"] and c["pilot"]["group_problem"]:
+            return []
         todo = [a for a in c["p1a"] if need(a)]
         if not todo and c["pilot"]["slots"] and not c["p1a"]:
             missing = [s for s in c["pilot"]["slots"] if s not in c["have"]]
             return [dict(actions=c["pilot"]["actions"], slots=missing, frames_text=_frames_text(missing), phase="phase1a",
-                         reason="小样：先给玩家看待机和跑步", poses=["unknown"], rows=[dict(pose="unknown", slots=missing)])] if missing else []
-        return [batch(todo, "小样：休闲待机和跑步，带装备和原版左右对照给玩家看", "phase1a")] if todo else []
+                         reason="小样：先给玩家看指定动作", poses=["unknown"], rows=[dict(pose="unknown", slots=missing)])] if missing else []
+        return sheets(todo, "小样：带装备和原版左右对照，画齐后连续审片，再请玩家确认", "phase1a")
     if phase == "phase1b":
         todo = [a for a in c["p1b"] if need(a)]
-        return [batch(todo, "常用动作：玩家说满意继续全套后先补这几组，画完自查自修，再请玩家集中看一次", "phase1b")] if todo else []
+        return sheets(todo, "常用动作：玩家说满意继续全套后先补这几组，画完自查自修，再请玩家集中看一次", "phase1b")
     if phase != "phase2":
         return []
     names = _clip_names(design)
@@ -770,8 +801,8 @@ def _batches(c, data, design, limit=3, size=24):
         pose_name = POSE_TEXT[("stand", "low", "lying", "mixed", "unknown")[pose]]
         lead = {0: "先做停留久、玩家看得清的姿势", 1: "姿势相近的一批", 2: "快速过渡，最后做"}[prio]
         detail = "；".join(sorted({w for w in whys if w}))
-        result.append(batch(actions, f"{lead}（{pose_name}）" + (f"：{detail}" if detail else ""), "phase2"))
-    return result
+        result.extend(sheets(actions, f"{lead}（{pose_name}）" + (f"：{detail}" if detail else ""), "phase2"))
+    return result[:limit]
 
 
 def _waiting(design, c):
@@ -790,13 +821,15 @@ def _waiting(design, c):
         out.append(dict(kind="reapprove", blocking=True, actions=again,
                         text=f"玩家确认过的{'、'.join(again)}画面变了，请玩家再看一遍。",
                         player=f"你确认过的{'、'.join(again)}改过了，请再看一遍。"))
-    if c["phase"] == "phase1a" and pilot["slots"] and all(s in c["have"] for s in pilot["slots"]):
+    if (c["phase"] == "phase1a" and pilot["slots"] and all(s in c["have"] for s in pilot["slots"])
+            and not pilot["group_problem"] and (not pilot["four_required"] or pilot["reviewed"])):
+        title = "、".join(pilot["actions"]) or "指定动作"
         ready = all(by[a]["done"] for a in c["p1a"]) if c["p1a"] else not c.get("no_clips")
         out.append(dict(kind="approve_pilot", blocking=True, actions=pilot["actions"], ready=ready,
-                        text="请玩家在工作台看待机和跑步（左原版右新版，带装备），满意就确认。" if ready else
-                        "小样画好了，Agent 自查完就请玩家在工作台看待机和跑步并确认。",
-                        player="待机和跑步画好了：左边原版，右边你的角色。满意就点“满意，继续全套”。" if ready else
-                        "待机和跑步画好了，还在自查，查完会请你看。"))
+                        text=f"请玩家在工作台看{title}（左原版右新版，带装备），满意就确认。" if ready else
+                        f"小样画好了，Agent 自查完就请玩家在工作台看{title}并确认。",
+                        player=f"{title}画好了：左边原版，右边你的角色。满意就点“满意，继续全套”。" if ready else
+                        f"{title}画好了，还在自查，查完会请你看。"))
     if c["phase"] == "await_scope":
         rec = c["scope"]["after"] == "full" and c["scope"]["by"] == "recommended"
         out.append(dict(kind="scope", blocking=True, actions=[],
@@ -870,8 +903,14 @@ def _next(c, waiting, batches):
         if batches:
             b = batches[0]
             return f"画小样：{'、'.join(b['actions'])}，还差第 {b['frames_text']} 帧。"
+        pilot = c["pilot"]
+        if pilot["group_problem"]:
+            return pilot["group_problem"]
         check = self_check(c["p1a"])
-        return (f"小样画完了，请玩家看之前先自查：{check}。然后" if check else "小样画完了，") + "请玩家在工作台看待机和跑步并确认。"
+        lead = f"小样画完了，请玩家看之前先自查：{check}。然后" if check else "小样画完了，"
+        if pilot["four_required"] and not pilot["reviewed"]:
+            return lead + f"在工作台连续审片四组小样，核对循环、衔接和装备，用 dnfmodel pilot {c['design']} review --note 记录。"
+        return lead + f"请玩家在工作台看{'、'.join(pilot['actions']) or '指定动作'}并确认。"
     if phase == "stopped":
         return "玩家只要小样，已经停下。玩家想继续时运行 dnfmodel brief set <工程> scope.after_pilot=full。"
     if phase == "await_scope":
@@ -926,12 +965,17 @@ def summary(design, data=None, limit=3):
         e = events[0]
         events[0] = dict(e, still=[a for a in (e.get("changed") or []) + (e.get("missing") or [])
                                    if not _looked_since(design, data, c, a, e.get("t") or "")])
+    pilot = c["pilot"]
+    first = phase_view(c["p1a"])
+    if pilot["four_required"]:
+        first.update(done=bool(first["done"] and not pilot["group_problem"] and pilot["reviewed"]), total=4,
+                     reviewed=pilot["reviewed"], approved=bool(pilot["approved"]), missing_groups=pilot["missing_groups"])
     return dict(schema=SCHEMA, design=design, phase=c["phase"],
                 phase_text=NO_CLIPS_TEXT if c["no_clips"] else PHASE_TEXT[c["phase"]],
                 no_clips=c["no_clips"], ungrouped=[s + 1 for s in c["ungrouped"]],
                 grip_hidden=[dict(action=g["action"], frames=g["grip_hidden"]) for g in groups if g.get("grip_hidden")],
                 scope={k: v for k, v in c["scope"].items() if k != "brief"}, legacy=c["legacy"],
-                phases=dict(phase1a=phase_view(c["p1a"]), phase1b=phase_view(c["p1b"]), phase2=phase_view(c["p2"])),
+                phases=dict(phase1a=first, phase1b=phase_view(c["p1b"]), phase2=phase_view(c["p2"])),
                 groups=[{k: v for k, v in g.items() if k != "pose_rows"} for g in groups], gaps=c["gaps"], waiting=waiting,
                 next_batches=batches,
                 repairs=dict(open=[_repair_view(r) for r in repairs if r.get("status") == "open"],
@@ -974,7 +1018,7 @@ def _urgent_next(design):
 
 def next_batches(design, data=None, limit=3):
     """Suggested drawing batches for the current phase: [{actions, slots, reason, ...}]. Only advice: every frame that still
-    has to be drawn is in some batch of its phase; whole actions are never split to fill a sheet."""
+    has to be drawn is in some batch of its phase; whole actions are split only if one would exceed the sheet limit."""
     data = data if data is not None else (patch_data(design) or {})
     if not data:
         return []
@@ -1298,6 +1342,10 @@ def as_text(s):
         p = (s.get("phases") or {}).get(key)
         if p and p["total"]:
             lines.append(f"{label}：画齐 {p['drawn']}/{p['total']} 组" + ("，自查完成。" if p["done"] else "。"))
+    first = (s.get("phases") or {}).get("phase1a") or {}
+    if "reviewed" in first:
+        lines.append("小样连续审片" + ("已记录" if first["reviewed"] else "待完成") +
+                     ("，玩家已确认。" if first["approved"] else "，玩家尚未确认。"))
     lines.append("每组：画好 / 程序检查 / Agent 复核 / 玩家确认")
     for g in s["groups"]:
         d = g["drawn"]

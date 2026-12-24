@@ -198,8 +198,8 @@ A clean sprite animation sheet for a 2D side-view action game (Dungeon Fighter s
 Image 1 is the only authority for the character: {identity}
 Keep the same face, hair, costume, colors and body proportions as Image 1 in every cell. {style}
 
-Image 2 shows {count} poses of a game sprite in a grid of {cols} columns and {rows} rows. It decides only the pose, never the
-costume.{layout} Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
+Image 2 shows {count} poses of a {pose_subject} in a grid of {cols} columns and {rows} rows. It decides only the pose, never the
+costume.{pose_note}{layout} Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
 - Same head position and tilt, same torso lean, same facing (facing right unless the pose clearly faces left).
 - Each arm exactly as in that cell, shoulder to elbow to hand; each hand where the sprite's hand is.{fist_line}
 - Feet exactly where the sprite's feet are. Every cell shares one scale: the character is the same height in every cell
@@ -224,7 +224,7 @@ no frames, no numbers, no text, no effects. Clean pixel-art friendly shapes with
 
 {index}
 
-排表规则：一个动作整组放进同一张表，不要拆开动作去填满表格，也不要把别的动作塞进来凑数，格子不够就分两张表；躺、站、高高腾空的姿势分行排，不混在一行。
+排表规则：优先整组出表，单组超过容量时按原顺序分表，画齐后整组复查。不要拆开动作去填满表格，也不要把别的动作塞进来凑数。躺、站、高高腾空的姿势分行排，不混在一行。
 
 ## 动作规则（给 Agent 复核用，数字留给检查程序和 Agent，不写进出图提示）
 
@@ -232,19 +232,87 @@ no frames, no numbers, no text, no effects. Clean pixel-art friendly shapes with
 """
 
 
-def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None, context_actions=None):
+def _mannequins(design, slots, originals):
+    """Read only the native body. Never set pose_ref, which would also change alignment and figure masks."""
+    _kit()
+    from dnf_paths import require_game
+    from kit.class_survey import Layers
+    from kit.config import Patch
+    from kit.source import gray_mannequin
+
+    project = Patch(design)
+    if not project.body.startswith("skin/") or "_body" not in project.body or project.body not in project.order:
+        raise ValueError("原版图层中没有本工程的 skin/body")
+    layers = Layers(project, require_game())
+    if layers.archive(project.body).count != project.frames:
+        raise ValueError("身体图层帧数和工程不一致")
+    result = []
+    for slot, original_frame in zip(slots, originals):
+        body = layers.layer_world(project.body, slot)
+        visible = np.asarray(body.getchannel("A")) >= VISIBLE
+        if not visible.any():
+            raise ValueError(f"第 {slot + 1} 帧素体为空")
+        # The composite includes the body. A stale client or mismatched skeleton can silently shift a limb.
+        if body.size != original_frame.size or np.any(visible & (np.asarray(original_frame.getchannel("A")) < VISIBLE)):
+            raise ValueError(f"第 {slot + 1} 帧素体轮廓超出本工程原版")
+        result.append(gray_mannequin(body))
+    return result
+
+
+def _check_batch(design, pilot, slots):
+    """Explicit slots, --order and a saved batch must respect the same scope as stage --next."""
+    if not pilot["four_required"]:
+        return
+    if pilot["recorded"] and pilot["group_problem"]:
+        raise UserError(pilot["group_problem"])
+    if len(slots) > plans.SHEET_LIMIT:
+        raise UserError(f"单张动作表最多 {plans.SHEET_LIMIT} 帧。用 sheet plan <工程> --next 分批出表，或指定较短的 --slots。")
+    if set(slots).issubset(pilot["slots"]):
+        return
+    if not pilot["approved"]:
+        raise UserError(pilot["group_problem"] or "请先画齐四组小样，连续审片并取得玩家明确确认，再开展全套动作。")
+    from .stage import scope
+    sc = scope(design)
+    if sc["after"] != "full" or sc["by"] != "player":
+        raise UserError("请先向玩家确认是否继续全套，得到同意后记录 brief set <工程> scope.after_pilot=full。")
+
+
+def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None, context_actions=None, mannequin=False):
     """Reference boards and the prompt for drawing these frames as one sheet.
 
     context_actions: the actions these explicit frames belong to (a stage batch: only the frames still missing), named in
     the prompt and the record; the frames are exactly `slots`."""
+    from . import baseline, style as looks
     row, design, data = _design(pid)
+    visual, look = baseline.context(row["id"]), looks.chosen(design)
+    pilot = plans.pilot(design, data)
+    default = not (actions or slots)
+    strict = pilot["four_required"]
+    if strict and default:
+        from .stage import next_batches
+        suggestions = next_batches(design, data, 1)
+        if not suggestions or suggestions[0]["phase"] != "phase1a":
+            raise UserError(pilot["group_problem"] or "小样没有待画帧。请用 stage 查看当前阶段，返修时明确指定动作或帧号。")
+        slots, context_actions = suggestions[0]["slots"], suggestions[0]["actions"]
     chosen, names = resolve_slots(design, data, actions, slots)
     if context_actions:
         names = list(context_actions)
-    pilot = plans.pilot(design, data)
-    is_pilot = not (actions or slots) or bool(record_pilot)
-    if is_pilot and (record_pilot or not pilot["recorded"]):
-        plans.set_pilot(design, names, () if names else chosen, source="agent")
+    if strict:
+        if record_pilot and not context_actions:
+            if len(chosen) > plans.SHEET_LIMIT:
+                raise UserError("请先用 pilot set 指定完整四组，再用 sheet plan <工程> --next 分批出表，每张最多 12 帧。")
+            plans.set_pilot(design, names, chosen, source="agent")
+            pilot = plans.pilot(design, data)
+        _check_batch(design, pilot, chosen)
+        is_pilot = set(chosen).issubset(pilot["slots"])
+        if is_pilot and not pilot["recorded"] and not pilot["group_problem"]:
+            plans.set_pilot(design, pilot["actions"], source="agent")
+        if not batch and is_pilot:
+            batch = f"pilot_{chosen[0]:04d}_{chosen[-1]:04d}"
+    else:
+        is_pilot = default or bool(record_pilot)
+        if is_pilot and (record_pilot or not pilot["recorded"]):
+            plans.set_pilot(design, names, () if names else chosen, source="agent")
     batch = batch or ("pilot" if is_pilot else f"batch_{stamp()}")
     target = folder(design, batch)
     target.mkdir(parents=True, exist_ok=True)
@@ -270,6 +338,16 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     gap = max(24, cw // 3) * zoom // 2
     width, height = cols * cw * zoom + (cols - 1) * gap, rows * ch * zoom + (rows - 1) * gap
     boards = {k: Image.new("RGBA", (width, height), GRAY + (255,)) for k in ("pose", "pose_grip", "key")}
+    bodies, fallback = None, None
+    if mannequin:
+        try:
+            bodies = _mannequins(design, chosen, frames)
+        except Exception as exc:  # Optional reference. Real failures must be visible, never mix references within a sheet.
+            fallback = f"素体参考不可用（{type(exc).__name__}：{exc}）。整批使用原版 pose_grip.png，请核对遮挡。"
+        else:
+            boards["mannequin"] = boards["pose"].copy()
+            boards["mannequin_grip"] = boards["pose"].copy()
+    pose_name = "mannequin" if bodies else "pose"
     action_of = {s: name for name, group in groups.items() for s in group}
     cells = []
     guessed_sources = _kit().GUESSED
@@ -277,14 +355,15 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
         prow, pcol = places[k]
         x, y = pcol * (cw * zoom + gap), prow * (ch * zoom + gap)
         crop = image.crop((left, top, right, bottom)).resize((cw * zoom, ch * zoom), Image.Resampling.NEAREST)
+        body_crop = bodies[k].crop((left, top, right, bottom)).resize(crop.size, Image.Resampling.NEAREST) if bodies else None
         grips, _ = _grips(data, slot)
         # Points only a tool estimated (no guide for the class, detected from layers) may sit on a knee or a skirt: they go
         # on the Agent's key board as open "?" circles and never on the sheet the image model is told to follow (review3 H3).
         estimated = bool(grips) and _grip_info(data, slot)["source"] in guessed_sources
         for name, board in boards.items():
-            board.alpha_composite(crop, (x, y))
+            board.alpha_composite(body_crop if name.startswith("mannequin") else crop, (x, y))
             draw = ImageDraw.Draw(board)
-            if name == "key" or (name == "pose_grip" and not estimated):
+            if name == "key" or (name.endswith("_grip") and not estimated):
                 for n, (gx, gy) in enumerate(grips, 1):
                     cx, cy = x + (gx - left) * zoom, y + (gy - top) * zoom
                     r = max(3, zoom * 2)
@@ -308,8 +387,21 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     identity = (data.get("character") or {}).get("identity") or ""
     if not identity or "TODO" in identity:
         identity = "(write the character's look here from the visual bible before drawing)"
-    style = _style_line(design)
+    style = _style_line(design, look)
     warnings, notes = split_groups(design, data, chosen, groups)
+    if strict and is_pilot:
+        if pilot["group_problem"]:
+            warnings.append(pilot["group_problem"])
+        notes.append(f"本表 {len(chosen)} 帧。四组小样按动作分批，导入后用 sheet plan {pid} --next 继续缺帧。"
+                     "画齐后连续审片，再请玩家明确确认。")
+    if look:
+        notes.append("图 1 是玩家选定的定妆图" + ("（左正面、右背面）。" if look["back"] else f"，还没有背面。先运行 dnfmodel style back {row['id']} 再画，背身的格子才有依据。"))
+    if visual["active"]:
+        notes.append(f"附上玩家确认的视觉基准 {visual['board']}，按已确认部位保持外观。")
+    if fallback:
+        warnings.append(fallback)
+    if bodies:
+        notes.append(f"灰模仅用 {data['body']}。与同框原版 pose.png 对照关节和朝向，鞋底及服饰看原版和角色设定，握点仍按原版。")
     guessed = [n for n in names if n in plans.inferred_actions(design)]
     if guessed:
         warnings.append(f"这个职业没有手写指南：「{'、'.join(guessed)}」的分段是工具按预设和画面测量推断的，没有逐帧核实。"
@@ -336,10 +428,15 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     else:
         fist_line = " No weapon, no props."
     motion, rules_text, rule_rows = _motion_lines(data, cells, groups, design, plans.inferred_actions(design), warnings)
-    refs = [p for p in (env.DESIGN / design).glob("front.*")]
+    refs = [look["board"]] if look else [p for p in (env.DESIGN / design).glob("front.*")]
+    if refs:
+        notes.append(f"当前会话不能出图时：dnfmodel draw --list {env.rel(target / 'draw.json')}，用玩家的 Codex 额度画，图存在同一个文件夹。")
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
     prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
-                           count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / "pose_grip.png"),
+                           count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / f"{pose_name}_grip.png"),
+                           pose_subject="gray mannequin" if bodies else "game sprite",
+                           pose_note=(" Preserve which limb passes in front. Draw the complete outfit, hair and shoes from Image 1."
+                                      if bodies else ""),
                            key_file=env.rel(target / "key.png"), project=row["id"], batch=batch,
                            identity_source=env.rel(refs[0]) if refs else "玩家给的参考图或已确认的小样",
                            alerts=alerts, layout=_layout_line(cells), index=_index_table(cells), rules=rules_text, fist_line=fist_line)
@@ -348,32 +445,66 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                                 "Image 3 shows frames of this character the player already approved: match their size, palette, "
                                 "line weight and pixel density exactly. Image 1 is the authority for the character:")
         prompt = prompt.replace("拿到图后保存为 PNG", f"另附图 3：`{env.rel(anchor)}`（玩家确认过的小样帧，保证跨批次一致）。\n\n拿到图后保存为 PNG")
+    if look:
+        prompt = prompt.replace("Clean pixel-art friendly shapes with clear dark outlines.", "Clean pixel-art shapes.")
+    if visual["active"]:
+        prompt = prompt.replace("Image 1 is the only authority for the character:", "Image 1 shows the character:")
+        prompt = prompt.replace("Image 1 is the authority for the character:", "Image 1 shows the character:")
+        prompt = prompt.replace("连同两张图", "连同下列图片及视觉基准图")
+        prompt = prompt.replace("Image 2 shows", visual["prompt"] + "\n"
+                                "For the features listed above, the approved reference board takes precedence over all other images. "
+                                "Use Image 1 for the remaining features.\n\nImage 2 shows", 1)
     (target / "prompt.md").write_text(prompt, "utf-8", newline="\n")
+    drawing = _draw_list(target, prompt, [refs[0], target / f"{pose_name}_grip.png", *([anchor] if anchor else []),
+                                          *(env.WORK / p for p in visual["references"])]) if refs else None
     record = dict(schema=2, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
                   board=[width, height], world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot,
                   frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes, rules=rule_rows)
+    reference = dict(baseline=visual)
+    if mannequin:
+        reference.update(pose_source=pose_name, body_layer=data["body"] if bodies else None,
+                         original_pose=env.rel(target / "pose_grip.png"), original_plain=env.rel(target / "pose.png"))
+    record.update(reference)
     write_json(target / "batch.json", record)
-    return dict(batch=batch, folder=env.rel(target), slots=chosen, actions=names, pose=env.rel(target / "pose_grip.png"),
+    return dict(batch=batch, folder=env.rel(target), slots=chosen, actions=names, pose=env.rel(target / f"{pose_name}_grip.png"),
                 frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes,
                 cells=[{k: c[k] for k in ("index", "row", "col", "frame", "action", "pose")} for c in cells],
                 targets_detected=[s + 1 for s in detected],
                 targets_estimated=sorted(s + 1 for s in estimated),
                 no_target=[c["slot"] + 1 for c in cells if c["grip_kind"] == "unknown"] if data.get("weapon") else [],
                 anchor=env.rel(anchor) if anchor else None,
-                pose_plain=env.rel(target / "pose.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
-                pilot=is_pilot)
+                pose_plain=env.rel(target / f"{pose_name}.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
+                pilot=is_pilot, look=env.rel(look["board"]) if look else None, draw=drawing, **reference)
+
+
+def _draw_list(target, prompt, images):
+    """The batch as a list for `dnfmodel draw --list`: the part of prompt.md between the rules, and the pictures in order."""
+    name, n = "sheet.png", 1
+    while (target / name).exists():   # an earlier drawing of this batch is kept
+        n += 1
+        name = f"sheet_{n}.png"
+    (target / "prompt.txt").write_text(prompt.split("\n---\n")[1].strip() + "\n", "utf-8", newline="\n")
+    write_json(target / "draw.json", {"要画的": [{"提示词": "prompt.txt", "存成": name,
+                                              "附图": [Path(os.path.relpath(p, target)).as_posix() for p in images]}]})
+    return env.rel(target / "draw.json")
 
 
 def _anchor_board(design, data, path, limit=6):
     """The player's approved frames side by side on gray, as the style anchor for later sheets. None before approval."""
-    approved = plans.load(design).get("approved_actions") or {}
     groups = plans.clips(design)
-    native = out_dir(design, data) / "native_frames"
-    slots = [s for name in approved for s in groups.get(name, []) if (native / f"{s:04d}.png").is_file()]
+    slots = []
+    for name, approval in plans.approvals(design, data).items():
+        if approval.get("source") != "user":
+            continue
+        frames = approval.get("frames") or {}
+        for slot in groups.get(name, []):
+            approved_sha = frames.get(str(slot))
+            if approved_sha and approved_sha == plans.frame_sha(design, data, slot):
+                slots.append(slot)
     if not slots:
         return None
     step = max(1, len(slots) // limit)
-    images = [Image.open(native / f"{s:04d}.png").convert("RGBA") for s in slots[::step][:limit]]
+    images = [im for slot in slots[::step][:limit] if (im := plans.frame_image(design, data, slot)) is not None]
     boxes = [visible_box(im.getchannel("A")) for im in images]
     boxes = [b for b in boxes if b]
     if not boxes:
@@ -389,12 +520,12 @@ def _anchor_board(design, data, path, limit=6):
     return path
 
 
-def _style_line(design):
+def _style_line(design, look=None):
     from . import brief as briefs
     try:
         data = briefs.load(design)
     except UserError:
-        return "Style: Dungeon Fighter-like pixel sprite, readable at small size."
+        return look["style"] if look else "Style: Dungeon Fighter-like pixel sprite, readable at small size."
     preset = briefs.answer(data, "style.preset") or "dnf_pixel"
     notes = briefs.answer(data, "style.notes")
     words = {"dnf_pixel": "Style: Dungeon Fighter-like pixel sprite, limited palette, crisp dark outlines, readable at small size.",
@@ -402,6 +533,7 @@ def _style_line(design):
              "anime_pixel": "Style: fine anime pixel art, bright colors, clean thin outlines.",
              "chibi": "Style: chibi proportions as in Image 1, keep them identical in every cell.",
              "custom": "Style: as described by the player below."}.get(preset, "")
+    words = look["style"] if look else words   # the chosen pair already is the preset, drawn
     return words + (f" Player's notes: {notes}." if notes and notes != "none" else "")
 
 
@@ -501,7 +633,9 @@ def split_groups(design, data, slots, groups):
         rest = [s for s in group if s not in batch]
         whole = frames_text([s + 1 for s in group])
         others = [n for n in touched if n != name]
-        if all(s in have for s in rest) and others:
+        if data.get("pilot_policy") == "four" and len(group) > plans.SHEET_LIMIT:
+            notes.append(f"「{name}」共 {len(group)} 帧，超过单表容量，按顺序分批。画齐后连同接缝整组回放。")
+        elif all(s in have for s in rest) and others:
             warnings.append(f"「{name}」只有第 {frames_text([s + 1 for s in mine])} 帧，混在「{'、'.join(others)}」的表里：返修这几帧请单独出表"
                             f"（--slots {','.join(map(str, mine))}），不要把别的动作的帧塞进来凑数。")
         elif all(s in have for s in rest):
@@ -827,7 +961,7 @@ def _iou(a, b):
 
 
 SCALE_GAP = 0.08   # TRIAL: the height scale and the sheet's own cell scale differing more than this needs a look (regression D-1:
-                   # dragon girl and Doro 10-12 % under the cell scale, four ordinary characters within 2.4 %)
+                   # dragon girl and a tall snowman hat 10-12 % under the cell scale, four ordinary characters within 2.4 %)
 SCALE_WIN = 0.03   # TRIAL: the cell scale replaces the height scale when the body outlines fit better by at least this much
 DRAWN_GAP = 0.08   # TRIAL: a batch this much taller or shorter (against the original) than the frames already drawn
 
@@ -881,7 +1015,7 @@ def _body_fit(rows, rgb, scale):
 
 def _scale_check(record, shape, rgb, rows, height_scale, factor):
     """Regression D-1: scaling every figure to the original's height shrinks a character whose hat, horns, wings or hair make
-    it taller than the original (Doro with her snowman hat to 0.80 of the approved drawing, the dragon girl to 0.86).
+    it taller than the original (one in a snowman hat to 0.80 of the approved drawing, the dragon girl to 0.86).
     The sheet's own layout gives a second scale; the one whose body fits the original's outline better is used. Returns
     dict(scale, height_scale, cell_scale, chosen, fit, note) or None when the sheet has no usable layout."""
     cell = _layout_scale(record, shape)
@@ -1042,6 +1176,8 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         slots = [int(x) for x in str(order).replace("，", ",").split(",") if x.strip()] if isinstance(order, str) else list(order)
     if not slots:
         raise UserError("不知道这张图对应哪些帧。先运行 dnfmodel sheet plan，或用 --order 列出帧号（文件序号）。")
+    if data.get("pilot_policy") == "four":
+        _check_batch(design, plans.pilot(design, data), slots)
     target = folder(design, batch)
     target.mkdir(parents=True, exist_ok=True)
     rgb, alpha, info = _load_sheet(image, background)
@@ -1503,6 +1639,8 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable, design, row["id"]) if unreadable else ""))
     armed, why = _armed(design)
     rows, cells = [], []
+    from . import matte
+    records = matte.placements(env.WORK, design)
     groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
     for slot in slots:
         new = Image.open(native / f"{slot:04d}.png").convert("RGBA")
@@ -1515,6 +1653,10 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         if nb is None:
             rows.append(dict(slot=slot, frame=slot + 1, flags=["空帧"]))
             continue
+        rec = records.get((slot, plans.frame_sha(design, data, slot))) if not frames_dir else None
+        edge = matte.inspect(np.asarray(new), rec)
+        if edge.get("strong"):
+            flags.append(f"实心灰边或发缝候选 {edge['count']} 处，需对照源稿核实")
         ratio = (nb[3] - nb[1]) / max(1, ob[3] - ob[1])
         if faint:
             flags.append(f"{faint} 个半透明杂点（{'会把轮廓高度量大' if loose and (loose[3] - loose[1]) > (nb[3] - nb[1]) + 4 else '不影响轮廓'}）")
@@ -1540,7 +1682,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
                 flags.append("握点没核对：导入时没给拳头位置，看检查图右侧的握点放大")
         info = _grip_info(data, slot)
         rows.append(dict(slot=slot, frame=slot + 1, action=groups.get(slot), height_vs_original=round(ratio, 3), foot_delta=int(foot),
-                         faint_pixels=faint, grips=grips, grip_source=info["source"], grip_target=_kit().label(info),
+                         faint_pixels=faint, matte=edge, grips=grips, grip_source=info["source"], grip_target=_kit().label(info),
                          grip_review=hold, grip_open_hands=open_hands or None, grip_hidden_hands=hidden_hands or None,
                          grip_hands=_kit().label(info, hand_states) if hand_states else None,
                          notes=[f"握点 {'、'.join(map(str, hidden_hands))}：{_kit().hand_label('hidden')}"] if hidden_hands else [],

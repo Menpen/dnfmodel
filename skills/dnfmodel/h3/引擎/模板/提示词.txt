@@ -1,0 +1,5 @@
+Picture: A retro 2D fighting-game sprite animation in crisp hand-placed pixel art. @PIC@ @LOOK@
+Use <Video 1> for the motion. The performer in <Video 1> is @perf@. @ACTION@ It is stop-motion: each pose is held still for more than a third of a second and then snaps instantly to the next pose. Reproduce every held pose of <Video 1> at the same moment, with exactly the same position, size, head height and head direction, torso angle, both arms, both hands, both legs, the same leg in front, bent knees and foot placement. @X@ has exactly two arms and two legs; every hand and foot of the character sits exactly where the performer's hands and feet are. Hold each pose completely frozen, then cut instantly to the next one; no in-between motion, no motion blur. Replace the performer completely with the @who@ of <Picture 1>; @no@.
+@keep@ Locked camera, no zoom, no pan. Plain flat uniform gray background, no floor, no shadow. No weapon, no text, no other people.
+Sound: Silence, quiet neutral room tone.
+Score: No music.

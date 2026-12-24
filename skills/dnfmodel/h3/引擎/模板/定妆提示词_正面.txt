@@ -1,0 +1,14 @@
+Use your built-in image generation tool exactly ONCE, then save the result as @OUT@ in the current directory. Do not draw it with code and do not post-process it. Landscape 1536x1024.
+
+Attached: IMAGE 1 = premium character sprites by the game's own senior pixel artists: the quality bar. IMAGE 2 = the canvas: the game's default character on the LEFT, RIGHT half empty. IMAGE 3 and any further image = character design reference.
+
+Prompt for the image tool:
+"Complete IMAGE 2: keep the left half, and in the right half paint @WHO@, fully clothed, at the identical position, size, pose, limb placement and head size as the left figure. It must look like an expensive, lavishly detailed premium costume, at least as rich as the sprites of IMAGE 1, NOT a simplified flat cartoon.
+Follow the costume design of IMAGE 3 closely, translating its layers and ornaments into sprite-size clusters: @DESIGN@.@SIDES@ The head including the hair stays as small as the head of the default figure, about one @HEADN@ of the body height; long hair, ribbons and tails may hang down freely.
+RICHNESS: full value range in every material, from near-white highlights to very deep shadows. @RICH@. Cloth has real overlapping folds and layers, with inner lining visible.
+ORNAMENT: @ORN@. Draw ornament as deliberate short pixel strokes and small clusters.
+ANCHOR: @ANCHOR@
+CALM CLOTH BETWEEN ORNAMENTS: ornament is concentrated at @CALM@; the large cloth surfaces between them stay clean, each modelled by 3 to 5 wide connected tone bands that follow a few long folds. No checkerboard, no single stray squares, no thin repeated stripes.
+READS AT REAL SIZE: every ornament stroke is at least one full @Z@-px square wide and unbroken; every part differs clearly in lightness from the part next to it.
+FACE: @FACE@@MORE@
+TECHNIQUE: real hand-placed sprite pixel art enlarged @Z@ times on a strict @W@ x @H@ grid of flat @Z@x@Z@ px squares,@SCALE@ hard edges, no blur, no smooth gradients, no anti-aliasing, no random noise. Forms are built from crisp hard-edged clusters of distinct tones, 6 to 8 tones on the large materials, outlines in each material's own darkest tone rather than uniform black. Around 60 colours in total. No weapon, empty hands. No text. Background plain flat grey RGB 128,128,128."

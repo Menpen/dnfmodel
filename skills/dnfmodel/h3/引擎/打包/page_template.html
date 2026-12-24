@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__NAME__新补丁对照</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1f2a;--card:#252b39;--stage:#56617a;--text:#e9ecf3;--dim:#a9b1c4;--accent:#c9a7ff;--line:#3a4256}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+header,main{max-width:1500px;margin:auto;padding:0 16px}
+h1{font-size:24px;margin:20px 0 2px}p{margin:4px 0;color:var(--dim)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar>div{max-width:1500px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.set{display:flex;gap:4px;align-items:center}.set span{color:var(--dim);margin-right:4px}
+button{font:inherit;color:var(--text);background:#323a4d;border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
+button:hover{background:#3f4961}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1b1330}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0}nav a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}nav a:hover{color:var(--accent)}nav a.todo{color:#7f889c}
+h2{font-size:18px;margin:28px 0 8px}
+article{background:var(--card);border-radius:10px;padding:12px 14px;margin:0 0 16px;scroll-margin-top:64px}
+.top{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}h3{font-size:17px;margin:0}.tag{color:var(--dim)}.todo-mark{color:#ffd28a}
+.cols{display:flex;gap:10px;margin:8px 0;overflow-x:auto}
+figure{margin:0;flex:none}figcaption{text-align:center;color:var(--dim)}figure:last-child figcaption{color:var(--accent)}
+.view{position:relative;background:var(--stage);border-radius:6px;overflow:hidden}
+canvas{display:block;image-rendering:pixelated}
+.wait{position:absolute;inset:0;display:grid;place-items:center;color:#fff}.wait[hidden]{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.ctl input{flex:0 1 260px;accent-color:var(--accent)}.ctl output{color:var(--dim);font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><h1>__NAME__新补丁对照</h1>
+<p>从左到右：__COLS__。新版已画 __DRAWN__ / __TOTAL__ 帧，页面生成于 __WHEN__。</p>
+<p>__TIMING__，不是游戏里的实际速度。武器是电脑上叠的原版默认__WEAPON__，新版按前景层版的包显示，没有进游戏试过。</p></header>
+<div class="bar"><div>
+<div class="set" id="gear"><button data-v="1">带武器</button><button data-v="0">不带武器</button></div>
+<div class="set"><button id="all">全部暂停</button></div>
+<div class="set" id="speed"><span>速度</span><button data-v="1">正常</button><button data-v="0.5">慢一半</button><button data-v="0.25">很慢</button></div>
+<div class="set" id="zoom"><span>放大</span><button data-v="0">自动</button><button data-v="2">2 倍</button><button data-v="3">3 倍</button><button data-v="4">4 倍</button></div>
+</div></div>
+<main><nav id="nav" aria-label="动作"></nav><div id="list"></div></main>
+<script>
+const DATA=__DATA__,PREFIX=__PREFIX__,SIDES=__SIDES__,LABEL=__LABEL__,LAST=SIDES.length-1;
+const S={gear:1,speed:1,zoom:0,play:true},cards=[];
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+class Card{
+  constructor(d){this.d=d;this.k=0;this.play=true;this.on=false;this.left=d.frames[0][2];this.img={};
+    const done=d.ready.reduce((a,b)=>a+b,0),n=d.ready.length;this.done=done===n;
+    this.root=el('article',{id:'a'+d.no});
+    this.root.append(el('div',{className:'top'},el('h3',{textContent:d.name}),el('span',{className:'tag',textContent:d.tag}),el('span',{className:'todo-mark',textContent:this.done?'':`还在画（${done}/${n} 帧）`})));
+    const cols=el('div',{className:'cols'});this.cv=[];
+    LABEL.forEach((l,s)=>{const c=el('canvas'),w=el('div',{className:'wait',textContent:s===LAST?'还在画':'',hidden:true});this.cv.push([c,w]);cols.append(el('figure',{},el('figcaption',{textContent:l}),el('div',{className:'view'},c,w)))});
+    this.btn=el('button',{onclick:()=>this.set(!this.play)});
+    this.range=el('input',{type:'range',min:0,max:n-1,value:0,ariaLabel:d.name+' 帧位置',oninput:()=>{this.set(false);this.go(+this.range.value)}});
+    this.out=el('output');
+    this.root.append(cols,el('div',{className:'ctl'},this.btn,el('button',{textContent:'上一帧',onclick:()=>this.step(-1)}),el('button',{textContent:'下一帧',onclick:()=>this.step(1)}),this.range,this.out));
+    this.set(true)}
+  set(p){this.play=p;this.btn.textContent=p?'暂停':'播放'}
+  step(n){this.set(false);this.go(this.k+n)}
+  go(k){const n=this.d.frames.length;this.k=(k+n)%n;this.left=this.d.frames[this.k][2];this.draw()}
+  tick(ms){if(!this.play||!this.on)return;this.left-=ms;let n=0;while(this.left<=0&&n++<50){this.k=(this.k+1)%this.d.frames.length;this.left+=this.d.frames[this.k][2]}if(n)this.draw()}
+  image(s){const key=s+"_"+S.gear;if(!this.img[key]){const i=this.img[key]=new Image();i.onload=()=>this.draw();i.src=`${PREFIX}${String(this.d.no).padStart(2,'0')}_${SIDES[s]}_${S.gear}.png?v=${this.d.v}`}return this.img[key]}
+  fit(){const [w,h]=this.d.size[S.gear],r=devicePixelRatio||1,room=(this.root.clientWidth-28-20)/SIDES.length;
+    const z=S.zoom?Math.max(1,Math.round(S.zoom*r)):Math.max(1,Math.min(Math.round(4*r),Math.floor(room*r/w)));
+    for(const [c] of this.cv){if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.style.width=w*z/r+'px';c.style.height=h*z/r+'px'}this.draw()}
+  draw(){const [w,h]=this.d.size[S.gear],f=this.d.frames[this.k];
+    this.range.value=this.k;this.out.textContent=`第 ${f[0]+1} 帧（本组 ${this.k+1}/${this.d.frames.length}）${f[1]===this.d.name?'':'· '+f[1]} · ${f[2]} 毫秒`;
+    if(!this.on)return;
+    this.cv.forEach(([c,wait],s)=>{const g=c.getContext('2d'),ok=s<LAST||this.d.ready[this.k];wait.hidden=!!ok;g.clearRect(0,0,w,h);if(!ok)return;const i=this.image(s);if(i.complete&&i.naturalWidth)g.drawImage(i,this.k*w,0,w,h,0,0,w,h)})}
+}
+const list=document.getElementById('list'),nav=document.getElementById('nav');let part=null;
+for(const d of DATA){if(part!==d.common){part=d.common;list.append(el('h2',{textContent:part?'常用动作':'其他动作'}))}
+  const c=new Card(d);cards.push(c);list.append(c.root);nav.append(el('a',{href:'#a'+d.no,textContent:d.name,className:c.done?'':'todo'}))}
+let active=cards[0];
+const io=new IntersectionObserver(es=>es.forEach(e=>{const c=cards.find(c=>c.root===e.target);c.on=e.isIntersecting;if(c.on)c.draw()}),{rootMargin:'300px'});
+cards.forEach(c=>{io.observe(c.root);c.root.addEventListener('pointerenter',()=>active=c);c.root.addEventListener('focusin',()=>active=c)});
+const fitAll=()=>cards.forEach(c=>c.fit());
+for(const id of ['gear','speed','zoom']){const box=document.getElementById(id),paint=()=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S[id]));
+  box.addEventListener('click',e=>{if(e.target.dataset.v===undefined)return;S[id]=+e.target.dataset.v;paint();if(id!=='speed')fitAll()});paint()}
+const all=document.getElementById('all');all.onclick=()=>{S.play=!S.play;all.textContent=S.play?'全部暂停':'全部播放';cards.forEach(c=>c.set(S.play))};
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&e.key===' '||e.target.tagName==='INPUT')return;
+  if(e.key===' '){active.set(!active.play);e.preventDefault()}if(e.key==='ArrowLeft'){active.step(-1);e.preventDefault()}if(e.key==='ArrowRight'){active.step(1);e.preventDefault()}});
+addEventListener('resize',fitAll);fitAll();
+let last=performance.now();(function loop(t){const ms=Math.min(250,Math.max(0,t-last));last=t;cards.forEach(c=>c.tick(ms*S.speed));requestAnimationFrame(loop)})(last);
+</script></body></html>

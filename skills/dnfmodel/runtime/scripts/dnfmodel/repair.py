@@ -41,7 +41,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import UserError, emit, env, now, out_dir, patch_data, read_json, read_jsonl, stamp, write_json
-from . import plan as plans
+from . import baseline, plan as plans
 
 CANVAS = 500
 VISIBLE = 128
@@ -180,7 +180,7 @@ def _write_frame(src, path):
     tmp = path.with_name(f".{path.stem}.{os.getpid()}.tmp")
     try:
         shutil.copyfile(src, tmp)
-        os.replace(tmp, path)
+        env.replace_file(tmp, path)
     finally:
         if tmp.exists():
             tmp.unlink()
@@ -1121,6 +1121,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     mask, notes = scope_mask(design, data, slot, labels, info, before, part, region, marks) if (part or region or marks) \
         else (np.zeros((CANVAS, CANVAS), bool), [])
     level = 3 if whole else 2
+    visual = baseline.context(row["id"])
     job_id = _new_job_id(design)
     folder = _job_dir(design, job_id)
     folder.mkdir(parents=True)
@@ -1162,7 +1163,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     # Confirmed drawings of the same character for the model to match: the neighbours in this action, the approved pilot.
     refs, ref_lines = [], []
     action = _action_of(design, slot)
-    approved = plans.load(design).get("approved_actions") or {}
+    approved = plans.protected_slots(design, data)
     if action:
         slots = _actions(design)[action]
         k = slots.index(slot)
@@ -1172,7 +1173,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
                 target = folder / "approved" / f"neighbour_{n + 1:03d}.png"
                 target.parent.mkdir(exist_ok=True)
                 _flat(_load(p), crop, zoom).save(target)
-                state = "玩家确认过的动作" if action in approved else "同一动作的相邻帧"
+                state = "玩家确认过的动作" if n in approved and not plans.edit_record(design, n).strip() else "同一动作的相邻帧"
                 refs.append(env.rel(target))
                 ref_lines.append(f"- approved/{target.name}：第 {n + 1} 帧（{state}），同一位置，保持同一个角色和画法。")
     character = data.get("character") or {}
@@ -1196,6 +1197,20 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
         identity_notes.append("patch.json 里还没写角色外观（character.identity 是空的或 TODO）：提示词里留了占位句，"
                                          "出图前按视觉设定把它换成一句外观描述，或先补 patch.json 再重新 prepare。")
     zh, en = _prompt_texts(level, part, problem, identity, character.get("hands_rule") or "", target_point, w * zoom, h * zoom)
+    attached = []
+    if visual["active"]:
+        # Each repair package is portable and keeps the exact set seen by the artist.
+        for i, source in enumerate(visual["references"]):
+            name = "baseline/board.png" if i == 0 else f"baseline/frame_{i}.png"
+            target = folder / name
+            target.parent.mkdir(exist_ok=True)
+            shutil.copyfile(env.WORK / source, target)
+            attached.append(name)
+            features = [baseline.PARTS[k] for k, item in visual["parts"].items() if item["image"] == source]
+            ref_lines.append(f"- {name}：" + ("、".join(features) + "的透明原图" if features else "玩家确认的视觉基准"))
+        refs.extend(env.rel(folder / name) for name in attached)
+        zh += "\n仅在允许修改的范围内，" + visual["prompt"].replace(visual["board"], attached[0])
+        en += "\nWithin the allowed edit area only, match the approved appearance in baseline/board.png. Keep the target pose."
     scope_text = "；".join(notes) if notes else ("整帧（没有指定部位）" if level == 3 else "")
     inside_regions = _region_counts(labels, mask & (figure | _dilate(figure, 2))) if mask.any() else {}
     text = PROMPT.format(title=data.get("title") or row.get("name"), frame=slot + 1, slot=slot, action=action or "无",
@@ -1210,19 +1225,21 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
                kind="local" if level == 2 else "whole", part=part, region=region, issue=issue, marks=marks, problem=problem,
                scope_notes=notes, scope_box=_box(mask), crop=crop, zoom=zoom, feather=feather, hand=hand_pick,
                regions_source=info["source"], base_sha=_frame_fp(design, data, slot), created=now(), status="prepared", candidates=[], adoptions=[],
-               references=refs, reference_image=ref_image, weapon=_WEAPON["value"], warnings=mark_notes + identity_notes)
+               references=refs, reference_image=ref_image, baseline=visual, weapon=_WEAPON["value"], warnings=mark_notes + identity_notes)
     _save_job(design, job)
     files = ["original.png", "context.png", "context_marked.png", "mask.png", "mask_context.png", "protect.png",
              "protect_context.png", "reference_original.png" if orig is not None else None, "regions.png", "prompt.md"]
     return dict(project=row["id"], job=job_id, folder=env.rel(folder), frame=slot + 1, slot=slot, level=level, scope=notes,
                 scope_box=job["scope_box"], inside_regions=inside_regions, crop=crop, zoom=zoom, regions=info["how"],
-                files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes + identity_notes,
+                files=[f for f in files if f] + attached, references=refs, baseline=visual,
+                protection=protection(design, data, slot), warnings=mark_notes + identity_notes,
                 next=(f"先别出图：看 {env.rel(folder / 'context_marked.png')} 和工作台里的画面，核对玩家标的位置（见上面的 ⚠）。"
                       + (f"看不出玩家指哪里就用 dnfmodel issue-ask {row['id']} {issue} \"想问的话\" 问玩家，" if issue is not None else "")
                       + f"这张返修单用不上就 dnfmodel repair drop {row['id']} {job_id} --reason \"原因\" 作废；"
                       f"确认就是这一处后，再按 prompt.md 生成候选，dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
                 if mark_notes else
-                f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+                f"把 {env.rel(folder / 'context.png')}、{'baseline/board.png、' if attached else ''}prompt.md 交给出图工具，"
+                f"生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
 
 
 MARK_NEAR = 6   # px: a player's mark this far or less from the drawn figure counts as on the figure

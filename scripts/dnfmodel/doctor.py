@@ -177,6 +177,10 @@ def run(focus=(), project_id=None):
             checks.append(_check("ComfyUI", reachable, url, "ComfyUI 没有运行。请玩家先启动它。", level="video"))
         ff = shutil.which("ffmpeg")
         checks.append(_check("ffmpeg", True, ff or "未安装（PyAV 可处理大多数视频）", level="video"))
+    from . import craft
+    new_way = craft.in_short()  # information only: the old way of drawing needs nothing of it
+    if new_way:
+        checks.append(_check("新工艺", *new_way, level="info"))
     checks.append(_check("Skill 安装", True, "；".join(f"{i['agent']} {i['version'] or ''} {i['path']}" for i in skill_installs()) or "未在用户目录找到（开发模式或项目内安装）", level="info"))
     core_failed = [c for c in checks if c["level"] == "core" and c["ok"] is False]
     game_missing = not game

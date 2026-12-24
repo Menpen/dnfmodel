@@ -1,0 +1,69 @@
+{
+ "怎么填": "对着玩家给的参考图，把每一项的“填”补上。“类型”写中文，其余写英文短句。“例子”是编出来的人物，只看写法，不要照抄。参考图看不清的地方按设计合理补，不要让玩家补三视图。填完运行 定妆出图",
+ "类型": {
+  "提示": "白、米、浅粉这类浅色占一大半，写 浅；黑、藏青、深棕占一半以上，写 深；其余写 中",
+  "例子": "浅",
+  "填": ""
+ },
+ "人物": {
+  "提示": "一句话：性别、年龄感、气质、体型。孩子和少女加上 wholesome all-ages design",
+  "例子": "a calm young lady knight, slim and upright, wholesome all-ages design",
+  "填": ""
+ },
+ "完整设计": {
+  "提示": "从头到脚一层一层写，用分号隔开：发型发色、头饰、领口、上衣、袖子、手套、腰、裙或裤、内衬、袜、鞋、披风飘带。写清颜色、形状、盖到哪里。只在一侧的东西写到后面两项",
+  "例子": "waist-length silver hair with a blunt fringe and a braid across the crown; high white collar with a sapphire brooch; white sleeveless long coat with navy lining and silver piping, closed at the chest, open below the waist, short in front and long behind; navy corset with silver lacing; pale-blue layered skirt to the knee with a white lace hem, opaque white shorts underneath; detached white sleeves gathered at the upper arm; dark navy gloves; white thigh-high boots with silver knee plates and low heels; two long navy ribbons hanging from the back of the waist",
+  "填": ""
+ },
+ "逐材质明暗": {
+  "提示": "每种材质都写：最亮是什么色、中间、最深是什么色。不能只写一个颜色名。最后用 Many distinct hues: 列出全部颜色",
+  "例子": "White cloth has pure white lit folds, cool lavender and blue-grey shadow folds and deep slate creases where panels overlap; hair runs from near-white shine bands through silver to slate violet with every lock modelled; navy runs from royal-blue sheen to near-black; boots have a bright rim highlight down the shin and darker inner edges so the legs look round; silver metal runs from white glints to dark blue-grey. Many distinct hues: white, lavender, silver, navy, pale blue, sapphire, skin",
+  "填": ""
+ },
+ "花纹": {
+  "提示": "参考图里真有的装饰，一样一小句：滚边、扣子、刺绣、宝石、流苏。不编新的",
+  "例子": "silver piping on every coat edge, lacing on the corset, a sapphire brooch with a white glint, engraved lines on the knee plates, a lace hem",
+  "填": ""
+ },
+ "成片深色": {
+  "提示": "浅色和中间色角色必填，深色角色留空。挑三四处做成整块近黑，要连成片，不是细线。常用：内衬、腰封、手套、袜子、裙子里两腿之间的阴影",
+  "例子": "the corset, the gloves, the coat lining, and one deep slate-navy shadow mass under the skirt between and behind the legs",
+  "填": ""
+ },
+ "成片亮色": {
+  "提示": "只有深色角色填，其余留空。哪几处是亮的，每处连成一整块，免得整个人黑成一团",
+  "例子": "the white shirt front, the silver shoulder plate, the broad gold coat edge, the pale face and hands",
+  "填": ""
+ },
+ "花纹集中": {
+  "提示": "花纹只放在三四处，其余大面留干净。写是哪三四处",
+  "例子": "the collar and chest, the corset, the coat borders and the knee plates",
+  "填": ""
+ },
+ "瞳色": {
+  "提示": "一个颜色",
+  "例子": "bright sapphire blue",
+  "填": ""
+ },
+ "只在自己右边": {
+  "提示": "只长在人物自己右手那一侧的东西（正面看在画面左边）。没有就写 none",
+  "例子": "one white camellia in the hair above the ear",
+  "填": ""
+ },
+ "只在自己左边": {
+  "提示": "只长在人物自己左手那一侧的东西（正面看在画面右边）。没有就写 none",
+  "例子": "a round silver shoulder plate",
+  "填": ""
+ },
+ "背面": {
+  "提示": "从背后看到什么，从头到脚写：后脑发型、领后、背部、腰后、后摆、腿后、鞋跟。参考图没有背面，就按正面推。长在身前、背后看不见的单侧小件（胯前的挂牌之类），写明 not visible from behind",
+  "例子": "straight silver hair to the waist with the braid across the back of the head; plain white coat back with one centre seam and silver piping; the coat tails split in the middle down to the calves and show navy lining; two long navy ribbons tied in a bow at the back of the waist; white boots with a back seam and low heels",
+  "填": ""
+ },
+ "可选": {
+  "提示": "平时全部留空。脸：整句换掉默认的脸；背面的手：背面的手画错了才写；多说一句：玩家看完一组提的要求，写在这里再抽一组",
+  "脸": "",
+  "背面的手": "",
+  "多说一句": ""
+ }
+}

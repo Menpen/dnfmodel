@@ -4,8 +4,8 @@
   "modules": [
     {"id": "base_design", "label": "角色设定", "support": "ready",
      "detail": "整理参考图、发型、配色、服装、饰品、比例，形成可复用的视觉设定。", "reference": "references/character-design.md"},
-    {"id": "pilot", "label": "待机和跑步小样", "support": "ready",
-     "detail": "按目标职业原版动作画待机和跑步，工作台左原版右新版、叠同一把武器。", "reference": "references/production.md"},
+    {"id": "pilot", "label": "四组动作小样", "support": "ready",
+     "detail": "按目标职业原版动作画休闲待机、战斗待机、走路和奔跑，工作台左原版右新版、叠同一把武器。", "reference": "references/production.md"},
     {"id": "full_motion", "label": "全部角色动作", "support": "ready",
      "detail": "补齐职业主骨架的全部帧位，常用动作精修。", "reference": "references/production.md"},
     {"id": "weapon_fit", "label": "武器贴合", "support": "ready",

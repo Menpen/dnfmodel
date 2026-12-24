@@ -1,0 +1,2579 @@
+{
+ "职业": "女枪手",
+ "class": "gunner",
+ "equipment": "atequipment",
+ "帧数": 143,
+ "素体": "skin/gg_body0000",
+ "前缀": "gg",
+ "叠层顺序": [
+  "skin/gg_body0000",
+  "face/gg_face10000b",
+  "cap/gg_cap0000d",
+  "hair/gg_hair0000d",
+  "coat/gg_coat0000d",
+  "hair/gg_hair0000b",
+  "coat/gg_coat0000b",
+  "pants/gg_pants0000d",
+  "shoes/gg_shoes0000b",
+  "shoes/gg_shoes0000a",
+  "pants/gg_pants0000a",
+  "coat/gg_coat0000a",
+  "coat/gg_coat0000x",
+  "hair/gg_hair0000a",
+  "coat/gg_coat0000c",
+  "cap/gg_cap0000c"
+ ],
+ "人物层": [
+  "skin/gg_body0000",
+  "pants/gg_pants0000a",
+  "shoes/gg_shoes0000a",
+  "shoes/gg_shoes0000b",
+  "coat/gg_coat0000a",
+  "coat/gg_coat0000b",
+  "coat/gg_coat0000c",
+  "coat/gg_coat0000x"
+ ],
+ "衣物层": [
+  "coat/gg_coat0000a",
+  "coat/gg_coat0000b",
+  "coat/gg_coat0000c",
+  "coat/gg_coat0000x",
+  "coat/gg_coat0000d",
+  "pants/gg_pants0000a",
+  "hair/gg_hair0000a"
+ ],
+ "站立帧": [
+  14,
+  20
+ ],
+ "前景载体": "coat/gg_coat0000a",
+ "武器": {
+  "默认": "rev",
+  "列表": [
+   {
+    "kind": "auto",
+    "label": "自动手枪",
+    "layers": [
+     "gg_auto0000b",
+     "gg_auto0000c"
+    ]
+   },
+   {
+    "kind": "bowgun",
+    "label": "手弩",
+    "layers": [
+     "gg_bowgun0000b",
+     "gg_bowgun0000c"
+    ]
+   },
+   {
+    "kind": "hcan",
+    "label": "手炮",
+    "layers": [
+     "gg_hcan0000b",
+     "gg_hcan0000c"
+    ]
+   },
+   {
+    "kind": "musket",
+    "label": "步枪",
+    "layers": [
+     "gg_musket0000b",
+     "gg_musket0000c"
+    ]
+   },
+   {
+    "kind": "rev",
+    "label": "左轮",
+    "layers": [
+     "gg_rev0000b",
+     "gg_rev0000c"
+    ]
+   }
+  ],
+  "后层插在": "coat/gg_coat0000d",
+  "说明": "武器后层 650、前层 2790，按社区资料的深度插入，没进游戏验证"
+ },
+ "动作": [
+  {
+   "动作": "待机",
+   "小段": "待机",
+   "起": 0,
+   "止": 3,
+   "推测": true
+  },
+  {
+   "动作": "上弹",
+   "小段": "上弹",
+   "起": 4,
+   "止": 9,
+   "推测": true
+  },
+  {
+   "动作": "拍手",
+   "小段": "拍手",
+   "起": 10,
+   "止": 13,
+   "推测": true
+  },
+  {
+   "动作": "站姿收手",
+   "小段": "站姿收手",
+   "起": 14,
+   "止": 20,
+   "推测": true
+  },
+  {
+   "动作": "抬手瞄准起手",
+   "小段": "抬手瞄准起手",
+   "起": 21,
+   "止": 21,
+   "推测": true
+  },
+  {
+   "动作": "抬手瞄准",
+   "小段": "抬手瞄准",
+   "起": 22,
+   "止": 25,
+   "推测": true
+  },
+  {
+   "动作": "抬腿转身",
+   "小段": "抬腿转身",
+   "起": 26,
+   "止": 27,
+   "推测": true
+  },
+  {
+   "动作": "抬腿转身末帧",
+   "小段": "抬腿转身末帧",
+   "起": 28,
+   "止": 28,
+   "推测": true
+  },
+  {
+   "动作": "弓步指向",
+   "小段": "弓步指向",
+   "起": 29,
+   "止": 31,
+   "推测": true
+  },
+  {
+   "动作": "展臂转身",
+   "小段": "展臂转身",
+   "起": 32,
+   "止": 39,
+   "推测": true
+  },
+  {
+   "动作": "俯身蓄力",
+   "小段": "俯身蓄力",
+   "起": 40,
+   "止": 51,
+   "推测": true
+  },
+  {
+   "动作": "弓步突刺",
+   "小段": "弓步突刺",
+   "起": 52,
+   "止": 59,
+   "推测": true
+  },
+  {
+   "动作": "双臂平举",
+   "小段": "双臂平举",
+   "起": 60,
+   "止": 63,
+   "推测": true
+  },
+  {
+   "动作": "持枪交叉",
+   "小段": "持枪交叉",
+   "起": 64,
+   "止": 67,
+   "推测": true
+  },
+  {
+   "动作": "走路",
+   "小段": "走路",
+   "起": 68,
+   "止": 75,
+   "推测": true
+  },
+  {
+   "动作": "跑步",
+   "小段": "跑步",
+   "起": 76,
+   "止": 81,
+   "推测": true
+  },
+  {
+   "动作": "滑铲",
+   "小段": "滑铲",
+   "起": 82,
+   "止": 83,
+   "推测": true
+  },
+  {
+   "动作": "屈膝站定",
+   "小段": "屈膝站定",
+   "起": 84,
+   "止": 85,
+   "推测": true
+  },
+  {
+   "动作": "前倾挥手",
+   "小段": "前倾挥手",
+   "起": 86,
+   "止": 90,
+   "推测": true
+  },
+  {
+   "动作": "倒地蹲起",
+   "小段": "倒地蹲起",
+   "起": 91,
+   "止": 93,
+   "推测": true
+  },
+  {
+   "动作": "跳跃",
+   "小段": "跳跃",
+   "起": 94,
+   "止": 98,
+   "推测": true
+  },
+  {
+   "动作": "受击站起",
+   "小段": "受击站起",
+   "起": 99,
+   "止": 102,
+   "推测": true
+  },
+  {
+   "动作": "飞踢",
+   "小段": "飞踢",
+   "起": 103,
+   "止": 107,
+   "推测": true
+  },
+  {
+   "动作": "高踢",
+   "小段": "高踢",
+   "起": 108,
+   "止": 112,
+   "推测": true
+  },
+  {
+   "动作": "朝天高踢",
+   "小段": "朝天高踢",
+   "起": 113,
+   "止": 115,
+   "推测": true
+  },
+  {
+   "动作": "翻身倒立",
+   "小段": "翻身倒立",
+   "起": 116,
+   "止": 118,
+   "推测": true
+  },
+  {
+   "动作": "持续瞄准",
+   "小段": "持续瞄准",
+   "起": 119,
+   "止": 139,
+   "推测": true
+  },
+  {
+   "动作": "收势",
+   "小段": "收势",
+   "起": 140,
+   "止": 142,
+   "推测": true
+  }
+ ],
+ "握点": {
+  "0": {
+   "grip_source": "agent"
+  },
+  "1": {
+   "grip_source": "agent"
+  },
+  "2": {
+   "grip_source": "agent"
+  },
+  "3": {
+   "grip_source": "agent"
+  },
+  "4": {
+   "grip_source": "agent"
+  },
+  "5": {
+   "grip_source": "agent"
+  },
+  "6": {
+   "grip": [
+    237,
+    257
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "7": {
+   "grip": [
+    242,
+    263
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "8": {
+   "grip": [
+    239,
+    257
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "9": {
+   "grip": [
+    237,
+    258
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "10": {
+   "grip_source": "agent"
+  },
+  "11": {
+   "grip_source": "agent"
+  },
+  "12": {
+   "grip_source": "agent"
+  },
+  "13": {
+   "grip_source": "agent"
+  },
+  "14": {
+   "grip_source": "agent"
+  },
+  "15": {
+   "grip_source": "agent"
+  },
+  "16": {
+   "grip_source": "agent"
+  },
+  "17": {
+   "grip_source": "agent"
+  },
+  "18": {
+   "grip_source": "agent"
+  },
+  "19": {
+   "grip_source": "agent"
+  },
+  "20": {
+   "grip_source": "agent"
+  },
+  "21": {
+   "grip_source": "agent"
+  },
+  "22": {
+   "grip": [
+    268,
+    255
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "23": {
+   "grip": [
+    293,
+    229
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "24": {
+   "grip": [
+    289,
+    219
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "25": {
+   "grip": [
+    274,
+    223
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "26": {
+   "grip": [
+    238,
+    219
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "27": {
+   "grip": [
+    268,
+    207
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右"
+   ],
+   "备注": "右手被挡住，位置是估算"
+  },
+  "28": {
+   "grip": [
+    303,
+    207
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "29": {
+   "grip": [
+    340,
+    236
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "30": {
+   "grip": [
+    332,
+    227
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "31": {
+   "grip": [
+    322,
+    221
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "32": {
+   "grip": [
+    288,
+    250
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "33": {
+   "grip": [
+    291,
+    235
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "34": {
+   "grip": [
+    335,
+    256
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "35": {
+   "grip": [
+    334,
+    241
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右"
+   ]
+  },
+  "36": {
+   "grip_source": "agent"
+  },
+  "37": {
+   "grip_source": "agent"
+  },
+  "38": {
+   "grip_source": "agent"
+  },
+  "39": {
+   "grip_source": "agent"
+  },
+  "40": {
+   "grip_source": "agent"
+  },
+  "41": {
+   "grip_source": "agent"
+  },
+  "42": {
+   "grip_source": "agent"
+  },
+  "43": {
+   "grip_source": "agent"
+  },
+  "44": {
+   "grip_source": "agent"
+  },
+  "45": {
+   "grip_source": "agent"
+  },
+  "46": {
+   "grip_source": "agent"
+  },
+  "47": {
+   "grip_source": "agent"
+  },
+  "48": {
+   "grip_source": "agent"
+  },
+  "49": {
+   "grip_source": "agent"
+  },
+  "50": {
+   "grip_source": "agent"
+  },
+  "51": {
+   "grip_source": "agent"
+  },
+  "52": {
+   "grip": [
+    [
+     239,
+     257
+    ],
+    [
+     273,
+     234
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "右、左手被挡住，位置是估算"
+  },
+  "53": {
+   "grip": [
+    [
+     239,
+     257
+    ],
+    [
+     273,
+     234
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "54": {
+   "grip": [
+    [
+     238,
+     256
+    ],
+    [
+     273,
+     234
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "55": {
+   "grip": [
+    [
+     239,
+     257
+    ],
+    [
+     273,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "56": {
+   "grip": [
+    [
+     272,
+     235
+    ],
+    [
+     276,
+     242
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "右、左手被挡住，位置是估算"
+  },
+  "57": {
+   "grip": [
+    [
+     272,
+     235
+    ],
+    [
+     276,
+     242
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "58": {
+   "grip": [
+    [
+     270,
+     235
+    ],
+    [
+     275,
+     243
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "59": {
+   "grip": [
+    [
+     272,
+     235
+    ],
+    [
+     276,
+     243
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "60": {
+   "grip": [
+    [
+     199,
+     244
+    ],
+    [
+     293,
+     244
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "左",
+    "右"
+   ],
+   "备注": "左、右手被挡住，位置是估算"
+  },
+  "61": {
+   "grip": [
+    [
+     199,
+     244
+    ],
+    [
+     293,
+     244
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左",
+    "右"
+   ]
+  },
+  "62": {
+   "grip": [
+    [
+     200,
+     240
+    ],
+    [
+     292,
+     245
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左",
+    "右"
+   ]
+  },
+  "63": {
+   "grip": [
+    [
+     199,
+     244
+    ],
+    [
+     292,
+     240
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左",
+    "右"
+   ]
+  },
+  "64": {
+   "grip": [
+    [
+     250,
+     252
+    ],
+    [
+     220,
+     224
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "右、左手被挡住，位置是估算"
+  },
+  "65": {
+   "grip": [
+    [
+     250,
+     252
+    ],
+    [
+     220,
+     224
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "66": {
+   "grip": [
+    [
+     248,
+     251
+    ],
+    [
+     221,
+     224
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "67": {
+   "grip": [
+    [
+     251,
+     251
+    ],
+    [
+     223,
+     225
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "68": {
+   "grip_source": "agent"
+  },
+  "69": {
+   "grip_source": "agent"
+  },
+  "70": {
+   "grip_source": "agent"
+  },
+  "71": {
+   "grip_source": "agent"
+  },
+  "72": {
+   "grip_source": "agent"
+  },
+  "73": {
+   "grip_source": "agent"
+  },
+  "74": {
+   "grip_source": "agent"
+  },
+  "75": {
+   "grip_source": "agent"
+  },
+  "76": {
+   "grip": [
+    [
+     213,
+     256
+    ],
+    [
+     216,
+     249
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "77": {
+   "grip": [
+    [
+     212,
+     258
+    ],
+    [
+     215,
+     251
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "78": {
+   "grip": [
+    [
+     211,
+     263
+    ],
+    [
+     214,
+     256
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "79": {
+   "grip": [
+    [
+     213,
+     256
+    ],
+    [
+     216,
+     249
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "80": {
+   "grip": [
+    [
+     212,
+     258
+    ],
+    [
+     215,
+     251
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "81": {
+   "grip": [
+    [
+     211,
+     263
+    ],
+    [
+     214,
+     256
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "82": {
+   "grip_source": "agent"
+  },
+  "83": {
+   "grip_source": "agent"
+  },
+  "84": {
+   "grip_source": "agent"
+  },
+  "85": {
+   "grip_source": "agent"
+  },
+  "86": {
+   "grip_source": "agent"
+  },
+  "87": {
+   "grip_source": "agent"
+  },
+  "88": {
+   "grip_source": "agent"
+  },
+  "89": {
+   "grip_source": "agent"
+  },
+  "90": {
+   "grip_source": "agent"
+  },
+  "91": {
+   "grip_source": "agent"
+  },
+  "92": {
+   "grip_source": "agent"
+  },
+  "93": {
+   "grip_source": "agent"
+  },
+  "94": {
+   "grip_source": "agent"
+  },
+  "95": {
+   "grip_source": "agent"
+  },
+  "96": {
+   "grip_source": "agent"
+  },
+  "97": {
+   "grip_source": "agent"
+  },
+  "98": {
+   "grip_source": "agent"
+  },
+  "99": {
+   "grip": [
+    274,
+    258
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "100": {
+   "grip": [
+    274,
+    258
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "101": {
+   "grip": [
+    272,
+    258
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "左"
+   ]
+  },
+  "102": {
+   "grip_source": "agent"
+  },
+  "103": {
+   "grip_source": "agent"
+  },
+  "104": {
+   "grip_source": "agent"
+  },
+  "105": {
+   "grip_source": "agent"
+  },
+  "106": {
+   "grip_source": "agent"
+  },
+  "107": {
+   "grip_source": "agent"
+  },
+  "108": {
+   "grip_source": "agent"
+  },
+  "109": {
+   "grip_source": "agent"
+  },
+  "110": {
+   "grip_source": "agent"
+  },
+  "111": {
+   "grip_source": "agent"
+  },
+  "112": {
+   "grip_source": "agent"
+  },
+  "113": {
+   "grip_source": "agent"
+  },
+  "114": {
+   "grip_source": "agent"
+  },
+  "115": {
+   "grip_source": "agent"
+  },
+  "116": {
+   "grip": [
+    [
+     271,
+     264
+    ],
+    [
+     274,
+     259
+    ]
+   ],
+   "grip_source": "agent",
+   "estimated": true,
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ],
+   "备注": "左手被挡住，位置是估算"
+  },
+  "117": {
+   "grip": [
+    [
+     280,
+     297
+    ],
+    [
+     250,
+     304
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "118": {
+   "grip": [
+    [
+     233,
+     320
+    ],
+    [
+     255,
+     320
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "119": {
+   "grip": [
+    [
+     274,
+     228
+    ],
+    [
+     278,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "120": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "121": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "122": {
+   "grip": [
+    [
+     271,
+     228
+    ],
+    [
+     275,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "123": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "124": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "125": {
+   "grip": [
+    [
+     274,
+     228
+    ],
+    [
+     278,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "126": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "127": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "128": {
+   "grip": [
+    [
+     271,
+     228
+    ],
+    [
+     275,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "129": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "130": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "131": {
+   "grip": [
+    [
+     274,
+     228
+    ],
+    [
+     278,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "132": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "133": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "134": {
+   "grip": [
+    [
+     271,
+     228
+    ],
+    [
+     275,
+     236
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "135": {
+   "grip": [
+    [
+     272,
+     227
+    ],
+    [
+     276,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "136": {
+   "grip": [
+    [
+     273,
+     227
+    ],
+    [
+     277,
+     235
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "137": {
+   "grip": [
+    [
+     257,
+     225
+    ],
+    [
+     261,
+     233
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "138": {
+   "grip": [
+    [
+     256,
+     225
+    ],
+    [
+     260,
+     233
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "139": {
+   "grip": [
+    [
+     256,
+     225
+    ],
+    [
+     260,
+     233
+    ]
+   ],
+   "grip_source": "agent",
+   "held": true,
+   "手": [
+    "右",
+    "左"
+   ]
+  },
+  "140": {
+   "grip_source": "agent"
+  },
+  "141": {
+   "grip_source": "agent"
+  },
+  "142": {
+   "grip_source": "agent"
+  }
+ },
+ "待机帧": 0,
+ "窗口": [
+  128,
+  160
+ ],
+ "头心": {
+  "0": [
+   338,
+   317
+  ],
+  "1": [
+   338,
+   316
+  ],
+  "2": [
+   338,
+   317
+  ],
+  "3": [
+   338,
+   318
+  ],
+  "4": [
+   339,
+   317
+  ],
+  "5": [
+   340,
+   317
+  ],
+  "6": [
+   338,
+   317
+  ],
+  "7": [
+   338,
+   317
+  ],
+  "8": [
+   338,
+   317
+  ],
+  "9": [
+   338,
+   317
+  ],
+  "10": [
+   328,
+   318
+  ],
+  "11": [
+   320,
+   317
+  ],
+  "12": [
+   321,
+   317
+  ],
+  "13": [
+   321,
+   317
+  ],
+  "14": [
+   340,
+   319
+  ],
+  "15": [
+   340,
+   319
+  ],
+  "16": [
+   340,
+   319
+  ],
+  "17": [
+   340,
+   319
+  ],
+  "18": [
+   340,
+   319
+  ],
+  "19": [
+   338,
+   318
+  ],
+  "20": [
+   337,
+   318
+  ],
+  "21": [
+   343,
+   323
+  ],
+  "22": [
+   345,
+   321
+  ],
+  "23": [
+   347,
+   321
+  ],
+  "24": [
+   346,
+   321
+  ],
+  "25": [
+   347,
+   321
+  ],
+  "26": [
+   358,
+   317
+  ],
+  "27": [
+   371,
+   317
+  ],
+  "28": [
+   384,
+   319
+  ],
+  "29": [
+   403,
+   328
+  ],
+  "30": [
+   399,
+   328
+  ],
+  "31": [
+   402,
+   328
+  ],
+  "32": [
+   348,
+   321
+  ],
+  "33": [
+   347,
+   321
+  ],
+  "34": [
+   404,
+   328
+  ],
+  "35": [
+   400,
+   328
+  ],
+  "36": [
+   329,
+   339
+  ],
+  "37": [
+   328,
+   344
+  ],
+  "38": [
+   353,
+   323
+  ],
+  "39": [
+   366,
+   324
+  ],
+  "40": [
+   366,
+   334
+  ],
+  "41": [
+   367,
+   329
+  ],
+  "42": [
+   365,
+   329
+  ],
+  "43": [
+   364,
+   329
+  ],
+  "44": [
+   356,
+   335
+  ],
+  "45": [
+   358,
+   334
+  ],
+  "46": [
+   360,
+   335
+  ],
+  "47": [
+   361,
+   330
+  ],
+  "48": [
+   359,
+   331
+  ],
+  "49": [
+   359,
+   332
+  ],
+  "50": [
+   355,
+   335
+  ],
+  "51": [
+   358,
+   334
+  ],
+  "52": [
+   356,
+   329
+  ],
+  "53": [
+   356,
+   329
+  ],
+  "54": [
+   356,
+   329
+  ],
+  "55": [
+   356,
+   329
+  ],
+  "56": [
+   336,
+   329
+  ],
+  "57": [
+   336,
+   329
+  ],
+  "58": [
+   336,
+   329
+  ],
+  "59": [
+   336,
+   329
+  ],
+  "60": [
+   349,
+   338
+  ],
+  "61": [
+   348,
+   337
+  ],
+  "62": [
+   348,
+   337
+  ],
+  "63": [
+   348,
+   337
+  ],
+  "64": [
+   345,
+   320
+  ],
+  "65": [
+   345,
+   320
+  ],
+  "66": [
+   345,
+   320
+  ],
+  "67": [
+   345,
+   320
+  ],
+  "68": [
+   339,
+   318
+  ],
+  "69": [
+   339,
+   318
+  ],
+  "70": [
+   339,
+   319
+  ],
+  "71": [
+   339,
+   319
+  ],
+  "72": [
+   339,
+   318
+  ],
+  "73": [
+   339,
+   318
+  ],
+  "74": [
+   339,
+   319
+  ],
+  "75": [
+   339,
+   319
+  ],
+  "76": [
+   370,
+   348
+  ],
+  "77": [
+   369,
+   350
+  ],
+  "78": [
+   368,
+   355
+  ],
+  "79": [
+   370,
+   348
+  ],
+  "80": [
+   369,
+   350
+  ],
+  "81": [
+   368,
+   355
+  ],
+  "82": [
+   322,
+   387
+  ],
+  "83": [
+   322,
+   387
+  ],
+  "84": [
+   343,
+   328
+  ],
+  "85": [
+   347,
+   328
+  ],
+  "86": [
+   375,
+   342
+  ],
+  "87": [
+   379,
+   346
+  ],
+  "88": [
+   377,
+   343
+  ],
+  "89": [
+   351,
+   335
+  ],
+  "90": [
+   331,
+   320
+  ],
+  "91": [
+   293,
+   421
+  ],
+  "92": [
+   355,
+   379
+  ],
+  "93": [
+   366,
+   353
+  ],
+  "94": [
+   360,
+   342
+  ],
+  "95": [
+   360,
+   342
+  ],
+  "96": [
+   362,
+   339
+  ],
+  "97": [
+   362,
+   339
+  ],
+  "98": [
+   355,
+   379
+  ],
+  "99": [
+   344,
+   322
+  ],
+  "100": [
+   344,
+   322
+  ],
+  "101": [
+   342,
+   322
+  ],
+  "102": [
+   344,
+   322
+  ],
+  "103": [
+   331,
+   380
+  ],
+  "104": [
+   346,
+   377
+  ],
+  "105": [
+   322,
+   384
+  ],
+  "106": [
+   335,
+   388
+  ],
+  "107": [
+   353,
+   384
+  ],
+  "108": [
+   339,
+   334
+  ],
+  "109": [
+   360,
+   323
+  ],
+  "110": [
+   344,
+   332
+  ],
+  "111": [
+   302,
+   329
+  ],
+  "112": [
+   287,
+   339
+  ],
+  "113": [
+   284,
+   357
+  ],
+  "114": [
+   288,
+   358
+  ],
+  "115": [
+   289,
+   361
+  ],
+  "116": [
+   354,
+   329
+  ],
+  "117": [
+   356,
+   375
+  ],
+  "118": [
+   342,
+   392
+  ],
+  "119": [
+   338,
+   320
+  ],
+  "120": [
+   337,
+   319
+  ],
+  "121": [
+   336,
+   319
+  ],
+  "122": [
+   335,
+   320
+  ],
+  "123": [
+   336,
+   319
+  ],
+  "124": [
+   337,
+   319
+  ],
+  "125": [
+   338,
+   320
+  ],
+  "126": [
+   337,
+   319
+  ],
+  "127": [
+   336,
+   319
+  ],
+  "128": [
+   335,
+   320
+  ],
+  "129": [
+   336,
+   319
+  ],
+  "130": [
+   337,
+   319
+  ],
+  "131": [
+   338,
+   320
+  ],
+  "132": [
+   337,
+   319
+  ],
+  "133": [
+   336,
+   319
+  ],
+  "134": [
+   335,
+   320
+  ],
+  "135": [
+   336,
+   319
+  ],
+  "136": [
+   337,
+   319
+  ],
+  "137": [
+   321,
+   317
+  ],
+  "138": [
+   320,
+   317
+  ],
+  "139": [
+   320,
+   317
+  ],
+  "140": [
+   344,
+   322
+  ],
+  "141": [
+   345,
+   322
+  ],
+  "142": [
+   345,
+   322
+  ]
+ },
+ "分段": {
+  "01待机与拍手": {
+   "帧": [
+    0,
+    1,
+    2,
+    3,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  "02低头整备": {
+   "帧": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "03站姿": {
+   "帧": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  "04抬手指向": {
+   "帧": [
+    21,
+    22,
+    23,
+    24,
+    25,
+    32,
+    33
+   ]
+  },
+  "05弓步指向": {
+   "帧": [
+    29,
+    30,
+    31,
+    34,
+    35
+   ]
+  },
+  "06抬膝转身": {
+   "帧": [
+    26,
+    27,
+    28,
+    36,
+    37,
+    38,
+    39
+   ],
+   "背面图": 1
+  },
+  "07后仰架势一": {
+   "帧": [
+    40,
+    41,
+    42,
+    43,
+    44,
+    45
+   ]
+  },
+  "08后仰架势二": {
+   "帧": [
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+   ]
+  },
+  "09背身展臂": {
+   "帧": [
+    53,
+    54,
+    55,
+    61,
+    62,
+    63
+   ],
+   "背面图": 1
+  },
+  "10正面平举与交叉": {
+   "帧": [
+    57,
+    58,
+    59,
+    65,
+    66,
+    67
+   ]
+  },
+  "11走路": {
+   "帧": [
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75
+   ],
+   "循环": 1
+  },
+  "12跑步": {
+   "帧": [
+    76,
+    77,
+    78,
+    79,
+    80,
+    81
+   ],
+   "循环": 1,
+   "窗口": [
+    136,
+    160
+   ]
+  },
+  "13滑铲与倒地起身": {
+   "帧": [
+    82,
+    91,
+    92,
+    93
+   ],
+   "窗口": [
+    152,
+    144
+   ]
+  },
+  "14挥臂与俯身": {
+   "帧": [
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90
+   ],
+   "背面图": 1
+  },
+  "15跳跃与单足": {
+   "帧": [
+    94,
+    96,
+    99,
+    101,
+    102
+   ]
+  },
+  "16单手翻身踢": {
+   "帧": [
+    103,
+    104,
+    105,
+    106,
+    107
+   ],
+   "背面图": 1,
+   "窗口": [
+    144,
+    160
+   ]
+  },
+  "17回旋踢": {
+   "帧": [
+    108,
+    109,
+    111,
+    112
+   ],
+   "背面图": 1,
+   "窗口": [
+    152,
+    144
+   ]
+  },
+  "18高踢与倒立": {
+   "帧": [
+    113,
+    114,
+    115,
+    116,
+    117,
+    118
+   ],
+   "窗口": [
+    136,
+    168
+   ]
+  },
+  "19双臂平举走": {
+   "帧": [
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+   ],
+   "循环": 1
+  },
+  "20双臂平举站与收势": {
+   "帧": [
+    137,
+    138,
+    139,
+    140,
+    141,
+    142
+   ]
+  }
+ },
+ "原版人偶": {
+  "perf": "a pink-blonde performer in a white blouse with wide green and orange cuffs, a blue sash, a brown skirt, bare legs and white boots, used only to show the movement",
+  "no": "no pink hair, no blonde hair, no hair bun, no white blouse, no green cuffs, no blue sash, no brown skirt, no bare legs, no white boots, no blue limbs"
+ },
+ "动作描述": {
+  "01待机与拍手": "She stands quietly, chest to the camera, face three-quarters to screen-right. Poses 1 to 4, nearly identical: she stands upright with both legs straight and close together, the foot at screen-left lowest in the picture and pointing to the camera, the other foot just behind it at screen-right, both arms hanging down in front of her body with the hands laid together low in front; only head and shoulders move by a tiny amount for breathing. Pose 5: the feet are set apart, one leg straight down at screen-left, the other stretched out to the lower right, both forearms bent forward with open hands side by side in front of her belly. Pose 6: the same legs, both open hands raised in front of her chest, palms facing each other. Pose 7: the same legs, both hands moved to screen-left beside her shoulder, palms together, clapping at chin height. Pose 8: the same, the hands pressed together. The feet do not move in poses 5 to 8. Her back is never turned to the camera.",
+  "02低头整备": "She stands upright and still, both legs straight and close together, the foot at screen-left lowest and pointing to the camera, the other foot just behind it at screen-right; legs and feet are identical in all poses. She looks down at her own empty hands, face three-quarters to screen-right. Poses 1 and 2: the arm at screen-left is bent with its elbow out and its hand behind her hip, the other hand lies across the front of her waist. Poses 3 to 6: the arm at screen-left comes forward, its closed hand in front of her belly just below the waist, while the other hand, elbow at screen-right, moves in small steps from beside that hand up to the waist, as if loading something small. The hands stay empty. Her back is never turned to the camera.",
+  "03站姿": "She stands like a model, chest to the camera, both legs straight and spread wide symmetrically, one foot far at screen-left and the other far at screen-right; feet and legs are identical in all seven poses. The arm at screen-right hangs straight down with a relaxed closed hand beside the thigh; the arm at screen-left goes behind her back so that its hand is hidden behind the hip. In poses 1 to 4 her face is turned three-quarters to screen-right, in pose 5 it begins to turn to the viewer, in poses 6 and 7 it is turned to the camera. Apart from the head only tiny breathing movement. Her back is never turned to the camera.",
+  "04抬手指向": "She makes pointing gestures to screen-right with empty hands, chest to the camera, face three-quarters to screen-right, both legs straight and spread wide. Pose 1: the torso is turned to screen-right and bent slightly forward, one arm across the belly, the other arm behind the back, legs in a wide step. Pose 2: the forearm at screen-right is stretched forward at waist height with a closed hand, the other hand in front of her hip. Pose 3: the arm at screen-right is stretched perfectly straight and horizontal to screen-right at shoulder height, the other arm is stretched down and out to the lower left with an open hand. Pose 4: the same, the straight arm raised to head height. Pose 5: the elbow bends and the closed hand is raised beside her head at screen-right, the other arm still down to the lower left. Pose 6: the arm at screen-right points diagonally down to the lower right. Pose 7: this arm is again straight and horizontal at shoulder height. In poses 3 to 7 the legs and the arm at screen-left do not move. Her back is never turned to the camera.",
+  "05弓步指向": "She holds a long lunge towards screen-right in profile, seen slightly from behind the shoulder, face to screen-right. The legs are the same in all five poses: the front leg is bent and set far forward at screen-right with a flat foot, the rear leg is stretched straight back to the lower left. Both arms are held together forward, the near arm covering the far arm. Pose 1: both arms perfectly horizontal to screen-right at shoulder height. Pose 2: both arms raised diagonally to the upper right, hands at head height. Pose 3: the elbows bend, the near forearm vertical with its closed hand above head height in front of her, the far hand beside her face. Pose 4: both arms stretched diagonally down to the lower right. Pose 5: both arms again nearly horizontal to screen-right. The hands stay empty.",
+  "06抬膝转身": "She turns round like a dancer. Pose 1: her body and face point to SCREEN-LEFT, she stands on one straight leg at screen-right, the other knee is lifted to screen-left at hip height with the lower leg hanging, both hands raised in front of her face at the upper left. Pose 2: her BACK is turned fully to the camera, she stands on one straight leg, the other knee lifted at screen-right with the foot beside the standing knee, both hands together above her head, only the back of the head is seen. Pose 3: she has turned on, seen three-quarters from behind with the face to SCREEN-RIGHT, standing on the straight leg at screen-left, the other knee lifted to screen-right, one arm raised vertically in front of her at screen-right with the hand above her head. Poses 4 and 5, nearly identical: her face points to SCREEN-LEFT, the torso is bent forward to screen-left, the front foot flat at screen-left, the rear knee bent with its foot behind at the lower right on its toes, the near arm hanging straight down in front of the front knee, the other elbow raised behind her back. Pose 6: standing on one straight leg, face to screen-left and mostly hidden behind her raised arm, this arm stretched to the upper left with an open hand, the other hand in front of her waist, the other foot lifted behind at screen-right. Pose 7: chest to the camera, leaning to screen-left, one leg stretched down to the lower left, the other knee lifted out to screen-right with the lower leg hanging, one arm stretched vertically up at screen-right with a closed fist, the other hand bent beside her cheek at screen-left.",
+  "07后仰架势一": "She holds one wide leaning stance, chest to the camera, torso leaning back to screen-left, face three-quarters to screen-right. The legs are identical in all poses: the leg at screen-left is bent at the knee with its foot set back at the far lower left, the other leg is stretched perfectly straight to the far lower right. The arm at screen-left is bent with its hand resting low beside her hip. In poses 1 to 4 the other arm is stretched forward and slightly down to screen-right with an open hand, moving only by a tiny amount. In poses 5 and 6 this arm is bent, the elbow close to her body and the hand held in front of her at screen-right at chest height with the fingers curled. Her back is never turned to the camera.",
+  "08后仰架势二": "She holds one wide leaning stance, chest to the camera, torso leaning back to screen-left, face three-quarters to screen-right. The legs are identical in all six poses: the leg at screen-left is bent at the knee with its foot set back at the far lower left, the other leg is stretched perfectly straight to the far lower right. The arm at screen-left is bent with its hand resting low beside her hip. The other elbow is bent close to her body and this hand is raised in front of her shoulder at screen-right at chin height, fingers curled as if beckoning; between the poses only this hand and forearm move up and down by a small amount. Her back is never turned to the camera.",
+  "09背身展臂": "Her BACK is turned to the camera in every pose and her face is not visible. Poses 1, 2 and 3, nearly identical: seen from behind, turned to screen-left, one long leg stretched to the lower left, the other leg at screen-right a little bent, the arm at screen-left stretched down to screen-left at waist height with a closed hand, the other arm crossed in front of her body so that only its closed hand appears above the shoulder at the upper right. Poses 4, 5 and 6, nearly identical: seen fully from behind, both arms spread out horizontally and perfectly straight to both sides at shoulder height with closed hands, one to screen-left and one to screen-right, one leg straight under her at screen-left with the foot turned to the lower left, the other leg stepping out to the lower right with a bent knee. Only the arms tilt by a tiny amount.",
+  "10正面平举与交叉": "Poses 1, 2 and 3, nearly identical: she stands in three-quarter profile, face to SCREEN-RIGHT, both arms stretched straight and horizontal forward to screen-right at shoulder height, one just above the other, closed empty hands, one leg straight under her at screen-left, the other leg stretched far forward to the lower right. Poses 4, 5 and 6, nearly identical: her chest faces the camera, face three-quarters to screen-right, both legs straight and spread wide, the arms crossed in front of her body: one arm crosses in front of her chest to screen-left with its closed hand beside the shoulder at screen-left at chin height, the other arm crosses below it in front of her belly with its closed hand at her hip at screen-right. Only tiny recoil movement. Her back is never turned to the camera.",
+  "11走路": "She walks elegantly on the spot in profile, always facing screen-right, upright torso, relaxed hands, one complete walk cycle of eight poses with opposite arm and leg. Pose 1: the legs pass each other, the near leg almost straight under the body, the far knee bent just in front of it, the near arm hanging down. Pose 2: the far leg steps forward to screen-right, the near leg is stretched behind to the lower left, the near arm swings forward and the far arm back. Pose 3: the longest step, the far leg stretched far forward with its heel on the ground, the near leg stretched far back on its toes, the near arm forward at screen-right, the far arm back at screen-left. Pose 4: the far leg carries the weight straight under the body, the near lower leg is lifted behind to screen-left, the near arm still forward. Pose 5: the legs pass each other again, the near knee in front of the far leg, the arms close to the body. Pose 6: the near leg steps forward, the far leg is stretched behind to the lower left, the near arm swings back and the far arm forward. Pose 7: the longest step on the other side, the near leg stretched far forward with its heel on the ground, the far leg far back on its toes, the near arm back at screen-left, the far arm forward at screen-right. Pose 8: the near leg carries the weight straight under the body, the far lower leg is lifted behind, returning to pose 1. The performer's blue arm and blue leg are the FAR limbs, on the side away from the camera; the other arm and leg are the NEAR limbs. Keep this assignment in every pose. The blue colour is only a marker and never appears on the character. Her back is never turned to the camera.",
+  "12跑步": "She sprints on the spot like a ninja, always in profile facing screen-right, the torso leaning so far forward that the back is almost horizontal, the head at the upper right looking to screen-right. Both arms are stretched straight back behind her to screen-left above her back, close together, in all six poses, and never swing. Six poses, one complete run cycle: Pose 1: the near leg is stretched perfectly straight far back to the lower left, the far knee is pulled forward under the chest with its lower leg folded back. Pose 2: the far leg reaches down to the ground under her, the near thigh points down and the near lower leg is horizontal behind to screen-left. Pose 3: the far leg stands bent under her with its foot behind the knee, the near knee is beside it, the near lower leg horizontal behind. Pose 4: the other side, the far leg is stretched straight far back to the lower left, the near knee is pulled forward under the chest with its lower leg folded back. Pose 5: the near leg reaches down to the ground under her, the far lower leg is horizontal behind to screen-left. Pose 6: the near leg stands bent under her, the far lower leg is horizontal behind it. The performer's blue arm and blue leg are the FAR limbs, on the side away from the camera; the other arm and leg are the NEAR limbs. Keep this assignment in every pose. The blue colour is only a marker and never appears on the character.",
+  "13滑铲与倒地起身": "Pose 1: a low slide to screen-right, she sits on the ground leaning back to screen-left, one leg stretched perfectly straight and horizontal to screen-right, the other leg folded under it, the arm at screen-left stretched down behind her with its hand on the ground, the other fist in front of her chest, face to screen-right. Pose 2: she lies flat on her side on the ground, head at screen-left, face to the camera, both legs stretched together to screen-right, one arm on the ground in front of her, the other hand at her waist. Pose 3: she crouches low facing screen-right, one knee on the ground with its foot behind at screen-left, the other knee up in front with a flat foot, the near arm straight down with its fingers on the ground between them, head bowed slightly. Pose 4: she rises halfway, torso bent forward to screen-right, the rear leg stretched back to the lower left, the front leg bent with a flat foot at screen-right, one hand on her thigh, the other arm hanging down in front of the front knee. Her back is never turned to the camera.",
+  "14挥臂与俯身": "Pose 1: chest to the camera, face three-quarters to screen-right, a wide stance with the leg at screen-left stretched and the knee at screen-right bent, one arm stretched horizontally out to screen-left, the other forearm folded in front of her chest. Pose 2: the same stance, the arm at screen-left raised higher above shoulder height. Pose 3: a long lunge in profile to screen-right, the rear leg stretched back to the lower left on its toes, the front knee bent, torso leaning forward, the near arm hanging straight down to the front knee, the other elbow behind her back. Pose 4: the same lunge, but her BACK is now turned to the camera and only the back of her head is seen, one arm stretched out horizontally to screen-right with an open hand, the other bent back at screen-left. Pose 5: seen from behind in the same lunge, the arm at screen-right bent upwards with its hand above her head, the other arm down and back at screen-left. Pose 6: seen from the side again, face to screen-right and down, she hunches forward on both slightly bent legs, both hands in front of her belly. Pose 7: she leans back upright on the tips of her feet, legs slightly crossed, the face turned to SCREEN-LEFT, one arm hanging down at screen-left, the other hand behind her hip at screen-right.",
+  "15跳跃与单足": "Pose 1: she jumps in profile to screen-right, both knees pulled up in front of her, both feet tucked back to the lower left, torso leaning forward, both bent arms swinging back to screen-left. Pose 2: she comes down, one leg stretched straight down under her, the other lower leg folded behind at knee height, torso bent forward, both arms stretched back and up to screen-left, face to screen-right. Poses 3 and 4, nearly identical: chest to the camera, face three-quarters to screen-right, she balances on one perfectly straight leg, the other leg at screen-left has the knee bent with the lower leg folded away behind it, one elbow is bent with its fist at chest height at screen-left, the other arm is stretched down and out to the lower right. Pose 5: the same one-legged balance, both arms folded in front of her chest with the hands at screen-left. Her back is never turned to the camera.",
+  "16单手翻身踢": "She does a one-handed cartwheel kick like a gymnast. Pose 1: a very long low lunge, torso leaning far forward to screen-right, one leg stretched far back to screen-left, the other knee folded under her chest, one hand on the ground at screen-right, the other arm bent back above her back, face to screen-right. Pose 2: turning low above the ground, both knees bent, one lower leg stretched back to screen-left, the other foot down at screen-right, one arm stretched to screen-left at shoulder height, torso upright, only the back of her head is seen. Pose 3: her BACK is turned to the camera, the body is horizontal in the air, head at SCREEN-LEFT, both legs stretched together horizontally to screen-right, one arm straight down with its hand on the ground, the other arm pointing straight up. Pose 4: upside down on one hand, the head at the bottom centre with the face to the camera, one hand on the ground below her, the other arm stretched to screen-left, one leg pointing straight up, the other leg bent out to screen-right. Pose 5: the body is horizontal again, chest to the camera, head at SCREEN-RIGHT with the face to screen-right, one arm straight down with its hand on the ground at screen-right, the other hand at her chest, both legs stretched to screen-left, one straight, the other with a raised bent lower leg.",
+  "17回旋踢": "She does a spinning kick on one standing leg. Pose 1: face to SCREEN-LEFT, torso bent forward to screen-left, standing on one straight leg, the other knee pulled up to screen-left at hip height with the lower leg folded back behind the standing knee, the near forearm raised in front of her face, the other elbow behind her at shoulder height. Pose 2: her BACK is turned to the camera, only the back of her head is seen at the upper left, the torso leans to screen-left, the standing leg is slightly bent under her, the other leg is stretched perfectly straight and horizontal to SCREEN-RIGHT at hip height, one bent arm at screen-left, the other arm stretched to screen-right above the leg. Pose 3: seen from the front with the face to SCREEN-LEFT, torso upright, one leg stretched straight and diagonally down to the lower left with the foot in the air at shin height, the other leg bent under her at screen-right, both arms folded at shoulder height, hands at screen-left. Pose 4: face to SCREEN-LEFT, torso bent low to screen-left, standing on one straight leg, the other leg stretched straight and diagonally down to the lower right, foot at knee height, both hands close together in front of her at screen-left.",
+  "18高踢与倒立": "She is a flexible gymnast. Pose 1: she stands on one perfectly straight vertical leg, the torso is tilted sideways until it is horizontal with the head low at SCREEN-LEFT, face to the camera and to screen-left, the other leg is stretched straight up to the upper right, one hand hanging down at the lower left, the other hand on her raised thigh. Pose 2: the same standing leg, the raised thigh points vertically up, its knee bent so that the lower leg points to the upper left, one arm hanging straight down under the head, the other bent upwards beside the raised leg. Pose 3: the same, the raised lower leg now horizontal to screen-left with the foot above her head. Pose 4: facing screen-right in profile, she stands on one straight leg, the near knee lifted forward with its foot folded back to screen-left, the torso bent far forward to screen-right, both arms together stretched down to the lower right. Pose 5: she dives forward, the hips are the highest point, both legs trailing in the air to screen-left with bent knees, the torso hangs down at screen-right, the head upside down, both arms stretched to the ground, one straight down, the other to the lower right. Pose 6: a handstand seen from the front, head upside down near the bottom with the face to the camera, both arms straight down with closed hands, one leg pointing vertically up, the other leg spread diagonally to the upper left. Her legs stay covered by the costume in every pose.",
+  "19双臂平举走": "She walks forward on the spot in three-quarter profile, always facing screen-right, upright torso, while both arms stay stretched straight and horizontal forward to screen-right at shoulder height, the near arm just above the far arm, closed empty hands. The upper body and both arms are exactly the same in all six poses; only the legs move, one complete walk cycle. Pose 1: the far leg steps forward to screen-right, the near leg is behind with a bent knee and its foot at the lower left on its toes. Pose 2: the near leg swings forward past the far leg, knee bent in front, foot just off the ground, the far leg standing under the body. Pose 3: the near leg steps forward to screen-right with its foot down, the far leg behind to the lower left. Pose 4: the near leg carries the weight in front, the far lower leg is lifted behind to screen-left. Pose 5: the legs pass each other, the near leg straight under the body, the far knee in front of it with its foot still behind. Pose 6: the far leg is stretched forward to screen-right, foot just above the ground, the near leg straight behind to the lower left, returning to pose 1. The performer's blue arm and blue leg are the FAR limbs, on the side away from the camera; the other arm and leg are the NEAR limbs. Keep this assignment in every pose. The blue colour is only a marker and never appears on the character. Her back is never turned to the camera.",
+  "20双臂平举站与收势": "Face three-quarters to screen-right in every pose. Poses 1, 2 and 3, nearly identical: she stands in three-quarter profile, one leg straight under her at screen-left, the other leg stretched forward to the lower right, both arms stretched straight and horizontal forward to screen-right at shoulder height, the near arm just above the far arm, closed empty hands; only a tiny recoil movement of the arms. Pose 4: chest to the camera, both legs straight and spread wide, both arms lowered in front of her body, one hand at her waist, the other in front of her thigh at screen-right. Pose 5: the same wide legs, both arms spread down and out to both sides with open hands at hip height, as if saying that is all. Pose 6: the same, the hand at screen-right raised a little higher, palm up. Her back is never turned to the camera."
+ },
+ "沿用": {
+  "52": [
+   53,
+   0,
+   0
+  ],
+  "56": [
+   57,
+   0,
+   0
+  ],
+  "60": [
+   61,
+   0,
+   0
+  ],
+  "64": [
+   65,
+   0,
+   0
+  ],
+  "83": [
+   82,
+   0,
+   0
+  ],
+  "95": [
+   94,
+   0,
+   0
+  ],
+  "97": [
+   96,
+   0,
+   0
+  ],
+  "98": [
+   92,
+   0,
+   0
+  ],
+  "100": [
+   99,
+   0,
+   0
+  ],
+  "110": [
+   108,
+   0,
+   0
+  ],
+  "125": [
+   119,
+   0,
+   0
+  ],
+  "126": [
+   120,
+   0,
+   0
+  ],
+  "127": [
+   121,
+   0,
+   0
+  ],
+  "128": [
+   122,
+   0,
+   0
+  ],
+  "129": [
+   123,
+   0,
+   0
+  ],
+  "130": [
+   124,
+   0,
+   0
+  ],
+  "131": [
+   119,
+   0,
+   0
+  ],
+  "132": [
+   120,
+   0,
+   0
+  ],
+  "133": [
+   121,
+   0,
+   0
+  ],
+  "134": [
+   122,
+   0,
+   0
+  ],
+  "135": [
+   123,
+   0,
+   0
+  ],
+  "136": [
+   124,
+   0,
+   0
+  ]
+ },
+ "推测": [
+  "动作名来自旧工程，看轮廓起的，没核对技能表",
+  "录制分段和英文描述照原版逐帧写成，还没有实际录制过",
+  "握点里 estimated 的手被挡住或在残影里，是估的；不许拿估算点去拉手臂",
+  "没有时长资料，全部按 100 毫秒预览",
+  "叠层顺序按社区图层目录的深度排（引擎/补职业/查深度.py），补上了旧资料漏掉的 coat x（近侧长袖）和 cap d（发带）；没进游戏验证",
+  "125–136 沿用 119–124：腿和躯干相同，原版手臂有 1–2 格后坐抖动，沿用后没有；要保留就在角色的 分段.json 里单录",
+  "52/56/60/64/110 整身残影，用相邻清楚帧代替；109/113/114 的腿是按腿长估着画的",
+  "沿用帧素体完全相同，但原版头发和衣摆在飘；沿用后这几帧头发不动"
+ ],
+ "残影帧起笔": {
+  "52": 53,
+  "56": 57,
+  "60": 61,
+  "64": 65,
+  "110": 108
+ }
+}

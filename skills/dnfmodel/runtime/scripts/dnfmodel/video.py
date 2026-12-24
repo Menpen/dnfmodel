@@ -1160,7 +1160,7 @@ def history(pid):
 
 BUFF_PREFIX = {"swordman": "01", "swordman_at": "02", "fighter_at": "03", "fighter": "04", "gunner": "05", "gunner_at": "06",
                "mage_at": "07", "mage": "08", "priest": "09", "priest_at": "10", "thief": "11", "knight": "12",
-               "demoniclancer": "14", "gunblader": "15", "archer": "16"}
+               "demoniclancer": "14", "gunblader": "15", "archer": "16", "imperialknight": "17"}
 
 
 def official_names(class_id=None):

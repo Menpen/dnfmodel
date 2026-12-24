@@ -2,7 +2,7 @@
 
 The brief (brief.json) records what the player wants. This file records what the production has fixed since then:
 
-- which actions and frame numbers form the pilot (the first one or two actions the player looks at), chosen once and used by
+- which actions and frame numbers form the pilot (the first groups the player looks at), chosen once and used by
   status, resume, the sheet tools and the workbench alike, instead of being guessed from action names each time;
 - whether the player has approved the pilot, and what happens after that (the scope answer of the brief says whether the
   full set follows automatically or needs another decision);
@@ -338,10 +338,57 @@ def stale_reference(design, data=None):
     return out
 
 
+PILOT_FAMILIES = {"idle": "休闲待机", "battle_idle": "战斗待机", "walk": "走路", "run": "奔跑"}
+SHEET_LIMIT = 12
+
+
+def resolve_four_groups(groups: dict, data: dict, slots=None, actions=()) -> list:
+    """Resolve whole clips using the same project/class/family precedence as stage and motion.
+    A recorded choice must still match today's clips. A stale reference index cannot supply a missing group."""
+    from .motion import _kit
+    motion = _kit()[0]
+    rules = motion.load_rules()
+    by_family = {}
+    for name, seq in groups.items():
+        if not seq or (slots is not None and not set(seq).issubset(slots)) or (actions and name not in actions):
+            continue
+        family = motion.rules_for(name, data, rules, slots=seq)["family"]
+        # The female mage's run is checked as a hover. Other hovering skills are not running loops.
+        if family == "hover" and motion.family_of(name, rules) == "run":
+            family = "run"
+        if family in PILOT_FAMILIES:
+            by_family.setdefault(family, []).append((name, list(seq)))
+    resolved = []
+    for family, label in PILOT_FAMILIES.items():
+        choices = by_family.get(family, [])
+        if choices:
+            # Prefer an explicitly named casual idle over incidental idle gestures.
+            name, seq = min(choices, key=lambda row: (row[0] != label, "抬手" in row[0]))
+            resolved.append(dict(id=family, label=label, action=name, slots=seq))
+    return resolved
+
+
+def _selection(groups):
+    return [g["action"] for g in groups], sorted(s for g in groups for s in g["slots"])
+
+
+def _group_problem(groups, slots, actions):
+    missing = [label for family, label in PILOT_FAMILIES.items() if not any(g["id"] == family for g in groups)]
+    if missing:
+        return missing, ("小样缺少" + "、".join(missing) + "。请核对本职业原版总图，补齐 clips.json 的动作分段，"
+                         "自定义动作可在 patch.json 的 motion_rules 中标明 family（idle、battle_idle、walk、run）。"
+                         "已指定小样的工程用 pilot set 重新选齐四组。")
+    names, frames = _selection(groups)
+    if sorted(slots) != frames or (actions and sorted(actions) != sorted(names)):
+        return [], "小样与当前分段不一致。请按本职业 clips.json 重新用 pilot set 指定完整的四组动作。"
+    return [], ""
+
+
 def guess_pilot(design, data=None):
-    """The idle and run actions when nobody chose them: the most complete idle and run groups win, so a project whose
-    agent drew 叉腰待机 is not judged by the plain 待机 group. Returns (actions, slots, how)."""
+    """Default (actions, slots, how). Existing projects retain the most complete idle and run groups."""
     data = data if data is not None else (patch_data(design) or {})
+    if data.get("pilot_policy") == "four":
+        return (*_selection(resolve_four_groups(clips(design), data)), "按本职业动作分组")
     have = drawn(design, data)
     rows = _candidates(design, data)
     picked = []
@@ -368,11 +415,14 @@ def pilot(design, data=None):
     other drawings, the old approval stays in the record (approved_record) but no longer counts, and approval_note says why."""
     plan = load(design)
     record = plan.get("pilot") or {}
+    data = data if data is not None else (patch_data(design) or {})
+    four = data.get("pilot_policy") == "four"
+    groups = resolve_four_groups(clips(design), data, record.get("slots"), record.get("actions")) if four else []
     if record.get("slots"):
         actions, slots, how = record.get("actions", []), sorted(record["slots"]), record.get("source", "agent")
         recorded = True
     else:
-        actions, slots, how = guess_pilot(design, data)
+        actions, slots, how = (*_selection(groups), "按本职业动作分组") if four else guess_pilot(design, data)
         recorded = False
     given = plan.get("pilot_approved")
     approved, note = given, ""
@@ -388,8 +438,18 @@ def pilot(design, data=None):
         elif any(str(s) not in frames for s in slots):
             # An approval written by an older tool, without the pixels it was about: nobody can say it is still this drawing.
             approved, note = None, UNRECORDED_TEXT
+    missing_groups, problem = _group_problem(groups, slots, actions) if four else ([], "")
+    review = plan.get("pilot_review") or {}
+    reviewed = bool(review.get("note") and slots and not problem and review.get("groups") == groups
+                    and review.get("actions") == actions and review.get("slots") == slots
+                    and review.get("frames") == _frames_now(design, data, slots)
+                    and len(review["frames"]) == len(slots))
+    if four and approved and (not reviewed or not given.get("note") or given.get("source") != "user"
+                              or given.get("groups") != groups):
+        approved, note = None, problem or "当前四组小样还需要连续审片和玩家明确确认。"
     return dict(actions=actions, slots=slots, source=how, recorded=recorded, approved=approved, approved_record=given,
-                approval_note=note)
+                approval_note=note, four_required=four, groups=groups, missing_groups=missing_groups, group_problem=problem,
+                reviewed=reviewed, review_note=review["note"] if reviewed else "")
 
 
 def _frames_now(design, data, slots):
@@ -417,27 +477,63 @@ def set_pilot(design, actions=(), slots=(), source="agent"):
         if total and any(not 0 <= i < total for i in frames):
             raise UserError(f"帧号要在 0–{total - 1} 之间（文件序号，从 0 开始）。")
         plan = load(design)
+        if data.get("pilot_policy") == "four":
+            # --clip and --slots may be combined. Only whole groups count, even when selected by file number.
+            selected = resolve_four_groups(clips(design), data, frames)
+            _, problem = _group_problem(selected, frames, ())
+            if problem:
+                raise UserError(problem)
+            chosen, _ = _selection(selected)
         old = plan.get("pilot") or {}
         plan["pilot"] = dict(actions=chosen, slots=sorted(frames), source=source, t=now())
-        if old.get("slots") and sorted(old["slots"]) != sorted(frames):
+        if old.get("slots") and (sorted(old["slots"]) != sorted(frames) or old.get("actions") != chosen):
+            plan.pop("pilot_review", None)
             plan.pop("pilot_approved", None)  # a different pilot has not been approved yet
         save(design, plan)
         return plan["pilot"]
 
 
+def _ready_pilot(design):
+    info = pilot(design)
+    if info["group_problem"]:
+        raise UserError(info["group_problem"])
+    if not info["slots"]:
+        raise UserError("还没有可审片的小样。请先核对分段并指定小样动作。")
+    frames = _frames_now(design, None, info["slots"])
+    missing = [i for i in info["slots"] if not frames.get(str(i))]
+    if missing:
+        raise UserError(f"小样还缺 {len(missing)} 帧（文件序号 {missing[:8]}），玩家还没法确认。")
+    return info, frames
+
+
+def review_pilot(design, note):
+    """Record a human look at this complete sequence, independently of the player's approval."""
+    with locked(path_of(design)):
+        info, frames = _ready_pilot(design)
+        if not note.strip():
+            raise UserError("连续审片后请用 --note 记录实际看到的循环、衔接和带装备对照。")
+        plan = load(design)
+        plan.setdefault("pilot", dict(actions=info["actions"], slots=info["slots"], source=info["source"], t=now()))
+        plan["pilot_review"] = dict(t=now(), note=note.strip(), groups=info["groups"], actions=info["actions"],
+                                    slots=info["slots"], frames=frames)
+        save(design, plan)
+        return plan["pilot_review"]
+
+
 def approve_pilot(design, note="", source="user"):
     """The player looked at the pilot in the workbench and is happy with it."""
     with locked(path_of(design)):
-        info = pilot(design)
-        have = drawn(design)
-        missing = [i for i in info["slots"] if i not in have]
-        if missing:
-            raise UserError(f"小样还缺 {len(missing)} 帧（文件序号 {missing[:8]}），玩家还没法确认。")
+        info, frames = _ready_pilot(design)
         plan = load(design)
+        if info["four_required"]:
+            if not info["reviewed"] or plan["pilot_review"]["frames"] != frames:
+                raise UserError("请先在工作台连续审片四组小样，核对循环、衔接和装备，用 pilot <工程> review --note 记录。")
+            if source != "user" or not note.strip():
+                raise UserError("必须由玩家明确确认小样。请用 --source user --note 记录玩家原话或工作台确认。")
         if not plan.get("pilot"):
             plan["pilot"] = dict(actions=info["actions"], slots=info["slots"], source=info["source"], t=now())
         groups = clips(design)
-        plan["pilot_approved"] = dict(t=now(), source=source, note=note, frames=_frames_now(design, None, info["slots"]))
+        plan["pilot_approved"] = dict(t=now(), source=source, note=note, frames=frames, groups=info["groups"])
         for action in info["actions"]:
             plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认",
                                                                    frames=_frames_now(design, None, groups.get(action, [])))

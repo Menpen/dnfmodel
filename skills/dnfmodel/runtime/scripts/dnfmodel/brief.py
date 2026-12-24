@@ -282,7 +282,7 @@ def start(ident, **answers):
     is created for that project, with the character and class it was built with, so the player's wishes ("先做两组，满意后做
     全套") can be recorded with brief set / note. An ID taken by a project of another character or class is refused."""
     if not valid_id(ident):
-        raise UserError("工程 ID 用英文字母、数字、下划线或短横线，最长 60 个字符，例如 tsunade。")
+        raise UserError("工程 ID 用英文字母、数字、下划线或短横线，最长 60 个字符，例如 my_role。")
     taken = next((p for p in projects() if p["id"].casefold() == ident.casefold()
                   or ident.casefold() in {d.casefold() for d in p.get("designs", [])}), None)
     built = bool(taken) and taken.get("stage") != "interview" and (env.DESIGN / ident / "patch.json").exists()
@@ -456,7 +456,7 @@ def class_info(name):
 # ---------------------------------------------------------------- estimate
 
 KNOWN_FRAMES = {"swordman_at": 246, "gunner_at": 143, "fighter": 136, "mage": 174}
-CASE = "参考松本乱菊案例：一张正面图起步，246 帧整身补丁，从发图到导出 NPK 用时 2 小时 39 分，含人工检查和多轮返修。"
+CASE = "参考一个做完的女鬼剑士：一张正面图起步，246 帧整身补丁，从发图到导出 NPK 用时 2 小时 39 分，含人工检查和多轮返修。"
 
 
 def _rig(target):
@@ -472,16 +472,28 @@ def _rig(target):
     except Exception:  # noqa: BLE001 - no client or unknown name: fall back to the table
         if ident in KNOWN_FRAMES:
             info.update(frames=KNOWN_FRAMES[ident], id=ident)
-    kit = env.KIT / "assets"
-    try:
-        if ident == "swordman_at":
-            info["pilot"] = 12
-        elif info.get("prefix"):
-            motions = read_json(kit / "character_motions.json").get(info["prefix"], {})
-            slots = [c for c in motions.get("clips", []) if c.get("action") in ("休闲待机", "奔跑", "跑步")]
-            info["pilot"] = sum(c["end"] - c["start"] + 1 for c in slots) or None
-    except (OSError, ValueError, UserError):
-        pass
+    if ident and info.get("frames"):
+        from . import plan as plans
+        kit = env.KIT / "assets"
+        prefix = info.get("prefix") or {"fighter": "ft", "gunner_at": "gg", "mage": "mg"}.get(ident)
+        preset = (read_json(kit / "fslayer_246.json") if ident == "swordman_at" else
+                  read_json(kit / "character_motions.json").get(prefix, {}))
+        groups = {}
+        info["candidate"] = bool(preset.get("core") and not preset.get("clips"))
+        if preset.get("frames") == info["frames"]:
+            for action, (lo, hi) in preset.get("core", {}).items():
+                groups[action] = list(range(lo, hi+1))
+            for clip in preset.get("clips", []):
+                action = clip.get("action") or clip.get("name")
+                if action:
+                    groups.setdefault(action, []).extend(range(clip["start"], clip["end"] + 1))
+        rig = dict(frames=info["frames"], equipment="atequipment" if ident.endswith("_at") else "equipment",
+                   **{"class": ident.removesuffix("_at")})
+        selected = plans.resolve_four_groups(groups, rig)
+        info["missing_groups"] = [label for family, label in plans.PILOT_FAMILIES.items()
+                                  if not any(g["id"] == family for g in selected)]
+        if not info["missing_groups"]:
+            info["pilot"] = len({slot for g in selected for slot in g["slots"]})
     return info
 
 
@@ -491,13 +503,25 @@ def estimate(ident):
     chosen = modules(data)
     rig = _rig(target) if target else dict(frames=None, pilot=None, source="未选职业")
     frames = rig.get("frames")
-    pilot = rig.get("pilot") or 12
+    from . import plan as plans
+    from .common import patch_data
+    patch = patch_data(ident)
+    four = not patch or patch.get("pilot_policy") == "four"
+    if patch and patch.get("frames") == frames:
+        current = plans.pilot(ident, patch)
+        recorded = read_json(env.DESIGN / ident / "clips.json", {})
+        rows = recorded.get("clips", []) if isinstance(recorded, dict) else []
+        rig.update(pilot=len(current["slots"]) or None, missing_groups=current["missing_groups"],
+                   candidate=any(isinstance(c, dict) and c.get("inferred") for c in rows))
+    pilot = rig.get("pilot") if not rig.get("missing_groups") else None
     phases, calls, paid = [], dict(images=[0, 0], sheets=[0, 0]), []
-    # Frames per sheet: this workspace's sheet records, else the 赤燕 run (136 frames, 16 sheets) - the same numbers and
+    # Frames per sheet: this workspace's sheet records, else the sample run (136 frames, 16 sheets) - the same numbers and
     # the same retry rule as dnfmodel efficiency estimate (one redraw per sheet, three tries for the pilot).
     from .efficiency import calibration, DEFAULT_CAP
     cal = calibration()
     lo_cap, hi_cap = sorted(cal.get("per_sheet") or DEFAULT_CAP)
+    if four:
+        lo_cap, hi_cap = min(lo_cap, plans.SHEET_LIMIT), min(hi_cap, plans.SHEET_LIMIT)
 
     def add_images(lo, hi):
         calls["images"][0] += lo
@@ -517,13 +541,17 @@ def estimate(ident):
         phases.append(dict(module="base_design", label="角色设定", work="整理参考和视觉设定，出一张设定图给你确认。"))
         add_images(1, 3)
     if "pilot" in chosen:
-        phases.append(dict(module="pilot", label="待机和跑步小样", frames=pilot,
-                           work=f"约 {pilot} 帧。按原版动作画两组，工作台左右对照。"))
-        add_sheets(pilot, 3)
+        message = (f"约 {pilot} 帧。按本职业分组出表，工作台固定画框连播。" if pilot else
+                   "分段待核实，暂不推算小样帧数。" + "、".join(rig.get("missing_groups", [])))
+        if rig.get("candidate"):
+            message += " 含候选分段，先看本职业的原版总图。"
+        phases.append(dict(module="pilot", label="四组动作小样" if four else "已选小样", frames=pilot, work=message))
+        if pilot:
+            add_sheets(pilot, 3)
     if "full_motion" in chosen:
-        rest = (frames - pilot) if frames else None
+        rest = max(0, frames - (pilot or 0)) if frames else None
         phases.append(dict(module="full_motion", label="全部动作", frames=rest,
-                           work=f"剩余约 {rest} 帧，按动作分组绘制。" if rest else "帧数要等选定职业后确定。"))
+                           work=(f"剩余约 {rest} 帧，按动作分组绘制。" if pilot else f"按全部 {frames} 帧估算，含小样。") if frames else "帧数要等选定职业后确定。"))
         if rest:
             add_sheets(rest, 2)
     if "weapon_fit" in chosen:
@@ -549,7 +577,7 @@ def estimate(ident):
                 paid.append(dict(module=module, service="ElevenLabs 或你的音频工具",
                                  note="语音按字符数计费，音效按次数计费，价格以你的账户页面为准。用自己的音频文件不产生费用。"))
     hours = None
-    if frames:
+    if frames and (pilot or "full_motion" in chosen):
         # Setup, the visual bible and the player's review rounds dominate a pilot; drawing and checking scale with frames.
         total = frames if "full_motion" in chosen else pilot
         hours = [round(0.3 + total * 0.4 / 60, 1), round(0.6 + total * 1.2 / 60, 1)]

@@ -28,8 +28,8 @@
     forceRevisionCheck: false, selectionPreparing: false, baseWarnings: [], traceWarnings: []
   };
   let percentInput = null;
-  const isDoro = (role = S.role) => role === "mage" && S.compositionSpec?.comparisonSource === "doro";
-  const compareSource = (role = S.role) => isDoro(role) ? "doro" : ROLE[role].source;
+  const isAddon = (role = S.role) => role === "mage" && S.compositionSpec?.comparisonSource === "addon";
+  const compareSource = (role = S.role) => isAddon(role) ? "addon" : ROLE[role].source;
 
   async function api(path, query = {}, signal) {
     const response = await fetch(path + "?" + new URLSearchParams(query), {signal});
@@ -364,12 +364,12 @@
     $("componentsCard").classList.remove("compact-actions");
     $("componentsTitle").textContent = label(skill);
     const partial = composition.status === "partial" || composition.completeness === "declared-state-and-ALS";
-    $("relationshipStatus").textContent = isDoro() ? "Doro · 特效叠层" : composition.scenarioDefaults?.form === "Avatar" ? "Avatar形态"
+    $("relationshipStatus").textContent = isAddon() ? "Addon · 特效叠层" : composition.scenarioDefaults?.form === "Avatar" ? "Avatar形态"
       : composition.completeness === "conditional-material-preview" ? "条件版素材"
       : composition.completeness === "object-actions-only" ? "召唤物动作"
       : composition.tracks.length > 1 ? "组合演示" : partial ? "动作预览" : "声明组合";
     $("relationshipStatus").className = `pill ${partial ? "warn" : "good"}`;
-    $("relationshipNote").textContent = isDoro() ? "原版与橘子附包共用时间轴。可点关键时刻暂停，再逐帧查看。" : composition.scenarioDefaults?.form === "Avatar"
+    $("relationshipNote").textContent = isAddon() ? "原版与橘子附包共用时间轴。可点关键时刻暂停，再逐帧查看。" : composition.scenarioDefaults?.form === "Avatar"
       ? "Avatar变身形态的动作演示；不对应普通女法施放，原生起手和退出过程仍待补齐。"
       : composition.completeness === "conditional-material-preview"
       ? composition.scenarioDefaults?.weaponReference ? "条件强化版素材演示：炮体挂接采用素材参照；原生调度与挂接均待核实。"
@@ -612,7 +612,7 @@
   }
   function visualSource(info) {
     $("previewSource").textContent = info?.unverified ? "补丁预览：版本未核实"
-      : info?.source === "doro" ? "补丁预览：Doro 橘子技能附包"
+      : info?.source === "addon" ? "补丁预览：Addon 橘子技能附包"
       : info?.workspace?.available ? "补丁预览：工作区最新" : "补丁预览：安装包回退（工作区无草稿）";
     $("previewSource").title = info ? `${info.source} · revision ${info.revision}\n${info.selectionPolicy || ""}` : "";
   }
@@ -752,7 +752,7 @@
       S.resourceActor = entry?.category === "character" || /^character\/(?:gunner|swordman|mage)\/(?:at)?animation\//i.test(animation.path || "");
       $("animationTitle").textContent = entry?.name || animation.name || animation.path?.split("/").pop() || id;
       $("animationPath").textContent = animation.path || entry?.path || id;
-      $("patchLabel").textContent = isDoro() ? "Doro 橘子版" : ROLE[S.role].patch;
+      $("patchLabel").textContent = isAddon() ? "Addon 橘子版" : ROLE[S.role].patch;
       document.title = `${$("animationTitle").textContent} · ANI 技能台`;
       const url = new URL(location.href), parameters = {role: S.role, id};
       if (S.skill) parameters.skill = S.skill.id;
@@ -807,7 +807,7 @@
       if (source?.sha256) $("sourceInfo").append(make("p", {className: "mono small", textContent: `PVF SHA256 ${source.sha256}`}));
       if (!S.root.frames.length) showEmpty("这个 ANI 没有可播放时间步", "原始文件可能为空或尚未完成解析，请查看右侧来源和还原说明。");
       $("visualUpdateState").textContent = revisionInfo.unverified ? "版本未核实；连接恢复后自动重试" : "预览已同步";
-      $("loop").checked = S.composition ? isDoro() : typeof animation.loop === "boolean" ? animation.loop : true;
+      $("loop").checked = S.composition ? isAddon() : typeof animation.loop === "boolean" ? animation.loop : true;
       renderFrameStrip(); renderComponents(); renderWarnings(); updateTransport(); draw();
       if (autoplay && S.root.timeline.playable) togglePlay();
     } catch (error) {
@@ -850,7 +850,7 @@
     if (!S.root || !Number.isFinite(time) || time < 0) return;
     S.playing = false; S.manualIndex = null; S.traceSelection = null;
     S.time = Math.min(time, S.root.timeline.durationMs);
-    if (isDoro()) {
+    if (isAddon()) {
       const url = new URL(location.href);
       url.searchParams.set("t", S.time);
       history.replaceState(null, "", url); $("deepLink").href = url.pathname + url.search;
@@ -1045,7 +1045,7 @@
       ["RGBA", frame.rgba.map(value => Math.round(value)).join(", ")],
       ["FLIP", `${frame.flipX ? "X" : "—"} / ${frame.flipY ? "Y" : "—"}`],
       ["混合", `${frame.blendInfo.raw} → ${frame.blendInfo.operation}`],
-      ["活动图层", layers.map(item => isDoro()
+      ["活动图层", layers.map(item => isAddon()
         ? `${item.instance}: ANI ${item.sample.index} / IMG ${item.sample.frame?.imageIndex ?? "—"}`
         : `${item.instance}:帧${item.sample.index}`).join(" · ") || "无"],
       ["来源", `${official?.effectiveSource || "official"} / ${patched?.effectiveSource || patched?.source || compareSource()}`]
@@ -1221,7 +1221,7 @@
       if (wantedSkill) setMode("skills");
       if (wantedSkill && !wantedScene) {
         const option = [wantedSkill.composition, ...(wantedSkill.presentationOptions || [])].find(item => item?.id === query.get("presentation"));
-        if (option) await openAnimation(option.primaryAnimationId || option.tracks[0]?.animationId, null, true, option, option.comparisonSource === "doro" && !query.has("t"));
+        if (option) await openAnimation(option.primaryAnimationId || option.tracks[0]?.animationId, null, true, option, option.comparisonSource === "addon" && !query.has("t"));
         else await selectSkill(wantedSkill);
         restoreTrace(query); requestAnimationFrame(tick); return;
       }

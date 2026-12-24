@@ -1,8 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "about": "One set of motion rules for the sheet prompt, the motion checks and the agent's visual review. families: what every class shares, by action kind; their prompt lines are spatial and phase relations in words, never numbers (numeric tracks stay with the checks and the agent). classes: what was measured on a class's own original (known) or is a working guess (inferred, always marked 待验证), each with its source. Class frame numbers are player numbers (from 1) of that class's own skeleton; they apply only when the project has the same frame count and, when the project's group is known, the same frames. tracks borrow the wording of feature_tracks.json (part, kind, phase offsets relative to the group's first frame) without any project's ROI. prompt_replace: the class or project prompt replaces the family's instead of adding to it. Thresholds marked trial are suggestions from few cases, never hard gates.",
   "generic_guide": "references/professions/generic.md",
   "families": {
+    "hover": {"label": "悬浮移动", "match": "", "loop": true, "checks": ["head_rhythm", "torso_rhythm", "jumps", "seam", "absolute"], "prompt": ["Hover in a shallow arc, with both shins trailing as one pose. Keep the gaze and the gaps between boots steady. Only hair and cloth trail freely."], "review": "悬浮移动。扣除共同升降，逐脚看靴尖相对膝、腰的位置和末帧回首帧。保持腿间隙，检查视线与法杖握点。"},
     "idle": {
       "label": "待机",
       "match": "(?:(?:普通|默认|城镇|站立|休闲|叉腰)?待机(?:站立|抬手)?|站立|站姿|叉腰站|idle|stand|stay|rest)",
@@ -119,7 +120,7 @@
   },
   "thresholds": {
     "trial": true,
-    "note": "Trial suggestions from the 赤燕 (female fighter) acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
+    "note": "Trial suggestions from the female fighter acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
     "foot_drift_px": 1,
     "foot_slide_px": 3,
     "jump_px": 3,
@@ -132,7 +133,7 @@
   "sources": {
     "layers": "本机客户端分层测量（脸层、上衣层、鞋层，2026-12-18 只读）",
     "composite": "本机原版参考图的可见外框（2026-12-18）",
-    "evidence_ft": "赤燕验收证据 fighter-motion-evidence.json"
+    "evidence_ft": "女格斗家样例验收证据 fighter-motion-evidence.json"
   },
   "classes": {
     "fighter": {
@@ -173,7 +174,7 @@
           "known": [{"text": "第 28–29 帧倒下途中（外框高约 62–69、宽约 103–113），第 30–32 帧躺在地上（高约 40、宽约 118）：和站姿分行排。", "source": "composite"}]},
         "跳跃": {"family": "jump", "frames": [43, 49],
           "known": [
-            {"text": "跳跃一组 7 帧（第 43–49 帧，分段里拆成 43–48 和 49 两段，是同一个动作）：第 49 帧不能拿去和倒地、受击拼表。", "source": "assets/character_motions.json ft 预设 + 赤燕验收（第 49 帧被拼进倒地表）"},
+            {"text": "跳跃一组 7 帧（第 43–49 帧，分段里拆成 43–48 和 49 两段，是同一个动作）：第 49 帧不能拿去和倒地、受击拼表。", "source": "assets/character_motions.json ft 预设 + 女格斗家样例验收（第 49 帧被拼进倒地表）"},
             {"text": "第 43、48 帧是同一个下蹲（脸层 y298，两脚 y384/385 分开踩地）；第 45–47 帧团身，脚底比地面线高 3–12px；第 49 帧两脚踩地、脸层 y291，是落地后站起。", "source": "layers"}
           ],
           "inferred": [{"text": "原版图里空中帧只比地面线高几像素，起跳高度可能由游戏把整个角色抬起（待验证：没有读 ANI 的位移）。", "source": "layers（第 45–47 帧脚底只高 3–12px）"}],
@@ -294,15 +295,1168 @@
           "known": [{"text": "四帧的脸、上衣主体、裙（pants 层）和鞋外框完全不变，只有小块衣料（coat b/c 层）和后发有 1–2px 变化：原版不起伏。", "source": "layers（逐层外框）"}],
           "prompt_replace": true,
           "prompt": ["Battle stance held still: face, body, skirt and shoes are identical in every cell; only small cloth pieces and the back hair sway slightly."]},
-        "战斗跑": {"family": "run", "frames": [19, 22],
-          "known": [{"text": "跑步一组只有 4 帧：脸层 x 不动、y [0,-1,0,1]，测到的鞋底随身体一起 1px 起伏。", "source": "layers"}],
-          "inferred": [{"text": "这 4 帧可能没有两脚同时离地的腾空帧（待验证：鞋层只分出一个脚底）。", "source": "layers"}],
-          "prompt_replace": true,
-          "prompt": ["Run cycle of four poses: keep each foot exactly where its pose puts it, the body bobbing only slightly; arms and legs keep their near and far order.",
-                     "Hair and cloth trail behind the motion; they never decide where the head is."]},
+        "战斗跑": {"family": "hover", "frames": [19, 22],
+          "known": [{"text": "悬浮时脸层 x 不动，y 依次为 0、−1、0、+1，扣除此升降后原版双靴轮廓不变。", "source": "layers + 女法师原版空手 19–22 下肢逐像素对照"}],
+          "tracks": {"face": {"kind":"phase","dx":[0,0,0,0],"dy":[0,-1,0,1]}, "boots": {"kind":"fixed_relative_to_body"}}},
         "跳跃": {"family": "jump", "frames": [77, 84],
           "known": [{"text": "第 77–78 帧下蹲踩地（鞋底 y387），第 79–83 帧离地 21–25px（第 79–80、81–83 帧各是同一个姿势），第 84 帧落回地面。", "source": "layers"}]}
       }
+    },
+    "swordman": {
+      "label": "男鬼剑士",
+      "guide": "references/professions/swordman.md",
+      "frames": 179,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "太刀手臂在髋侧摆动。52–59 两次大跨分开核对，99–106 用颈、腰和承重踝判断横摆，发梢与大衣边缘不能代替躯干。与黑暗武士共享身体资源，成品独立验收。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "跑步": {
+          "family": "run",
+          "frames": [
+            52,
+            59
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 52–59 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            64,
+            68
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 64–68 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "待机": {
+          "family": "idle",
+          "frames": [
+            95,
+            98
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 95–98 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            99,
+            106
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 99–106 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            3
+          ],
+          "label": "预备",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            4,
+            8
+          ],
+          "label": "前冲",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "fighter_at": {
+      "label": "男格斗家",
+      "guide": "references/professions/fighter_at.md",
+      "frames": 161,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "对照 138 和 142 的近膝与后臂，保留原版胸背转向。衣摆、发梢、靴边须在深浅底看实心亮边，先关拳套再开拳套检查手套与拳面。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            5,
+            12
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 5–12 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "战斗待机": {
+          "family": "battle_idle",
+          "frames": [
+            13,
+            16
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 13–16 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            24,
+            28
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 24–28 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            137,
+            144
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 137–144 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            4
+          ],
+          "label": "站立",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            13,
+            16
+          ],
+          "label": "战斗架势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "gunner": {
+      "label": "男神枪手",
+      "guide": "references/professions/gunner.md",
+      "frames": 215,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "立定射击时双脚、两胫间距和腰线分别核对。原版通过手腕与肘表现后坐，允许换脚转身。举枪方向不能决定躯干位置。长风衣下缘不代表鞋底。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            14,
+            23
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 14–23 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            56,
+            63
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 56–63 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            64,
+            70
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 64–70 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            104,
+            111
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 104–111 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            4
+          ],
+          "label": "垂手站立",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            5,
+            13
+          ],
+          "label": "腰前取放",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            14,
+            23
+          ],
+          "label": "站立转枪",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            24,
+            24
+          ],
+          "label": "平射起势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            25,
+            30
+          ],
+          "label": "水平射击支撑",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            31,
+            34
+          ],
+          "label": "转身换脚",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            35,
+            39
+          ],
+          "label": "背向射击支撑",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            40,
+            40
+          ],
+          "label": "下压起势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            41,
+            46
+          ],
+          "label": "下压射击支撑",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            47,
+            50
+          ],
+          "label": "下压换脚",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            51,
+            55
+          ],
+          "label": "背向下压支撑",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            71,
+            76
+          ],
+          "label": "空中双枪",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            77,
+            79
+          ],
+          "label": "双枪定姿",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            80,
+            87
+          ],
+          "label": "移动举枪一",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            88,
+            95
+          ],
+          "label": "移动举枪二",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            96,
+            103
+          ],
+          "label": "移动举枪三",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            171,
+            178
+          ],
+          "label": "低位拔枪",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            179,
+            193
+          ],
+          "label": "旋身展臂",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "mage_at": {
+      "label": "男魔法师",
+      "guide": "references/professions/mage_at.md",
+      "frames": 181,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "9–18 双脚原版最低行为 386、379，不能压成齐平。19–28 抬膝与落步分开核对，29–36 看颈肩和腰，宽帽和飘带不得充当头胸。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            9,
+            18
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 9–18 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            19,
+            28
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 19–28 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            29,
+            36
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 29–36 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            45,
+            51
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 45–51 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            4
+          ],
+          "label": "叉腰停留",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            5,
+            8
+          ],
+          "label": "上浮过渡",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "priest": {
+      "label": "男圣职者",
+      "guide": "references/professions/priest.md",
+      "frames": 197,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "抱臂站立时脚底前后高差明显，举拳后允许屈膝。66–73 对比两次展开和收腿。74–79 隔开肩甲与远侧肘的遮挡，检查十字架握点。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "战斗待机": {
+          "family": "battle_idle",
+          "frames": [
+            5,
+            8
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 5–8 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            66,
+            73
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 66–73 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            74,
+            79
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 74–79 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            89,
+            95
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 89–95 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            4
+          ],
+          "label": "抱臂站立",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            5,
+            8
+          ],
+          "label": "举拳架势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "priest_at": {
+      "label": "女圣职者",
+      "guide": "references/professions/priest_at.md",
+      "frames": 304,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–9 有抬手掩面，末帧不一定直回首帧。10–13 双脚张开，检查抬手握点及躯干下压。14–21 按腰与踝分辨横摆。跑步查十字架相对手的位置。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            9
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–9 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "战斗待机": {
+          "family": "battle_idle",
+          "frames": [
+            10,
+            13
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 10–13 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            14,
+            21
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 14–21 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            22,
+            29
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 22–29 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            47,
+            50
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 47–50 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            1,
+            9
+          ],
+          "label": "站立抬手",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            10,
+            13
+          ],
+          "label": "开步举手",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "thief": {
+      "label": "暗夜使者",
+      "guide": "references/professions/thief.md",
+      "frames": 176,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–12 原版靴尖基本固定，手臂变化不能带动站距。13–18 两脚存在前后高差。19–26 查膝和前臂对摆。62–67 分离面罩、辫尾与颈点。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            12
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–12 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "战斗待机": {
+          "family": "battle_idle",
+          "frames": [
+            13,
+            18
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 13–18 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            19,
+            26
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 19–26 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            47,
+            53
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 47–53 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            62,
+            67
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 62–67 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            13,
+            18
+          ],
+          "label": "开步架势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "knight": {
+      "label": "守护者",
+      "guide": "references/professions/knight.md",
+      "frames": 201,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–6 举掌倾头，脚尖留在原位。13–22 看开步与收步，不用裙甲量躯干。对照 25–27、29–30 接 23 的近腿和远手。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            6
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–6 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            13,
+            22
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 13–22 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            23,
+            30
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 23–30 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            31,
+            34
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 31–34 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            7,
+            12
+          ],
+          "label": "宽站握拳",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "demoniclancer": {
+      "label": "魔枪士",
+      "guide": "references/professions/demoniclancer.md",
+      "frames": 206,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–4 下肢固定，肩手和腰饰独立检查。10–17 按原版双臂靠身走，长柄握点不能靠移动整人修。18–25 对比 18 和 22 的近膝，再看回环。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            10,
+            17
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 10–17 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            18,
+            25
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 18–25 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            43,
+            47
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 43–47 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            5,
+            8
+          ],
+          "label": "屈膝架势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "gunblader": {
+      "label": "枪剑士",
+      "guide": "references/professions/gunblader.md",
+      "frames": 184,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–4 站立时单看双靴。16–23 对比 19 和 23 两次跨步，披风单独看。24–31 用腰带和两膝复核前倾，核对后臂与重剑的层次。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            16,
+            23
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 16–23 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            24,
+            31
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 24–31 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            37,
+            42
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 37–42 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            5,
+            7
+          ],
+          "label": "站立停留",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            8,
+            10
+          ],
+          "label": "抬手",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        },
+        {
+          "frames": [
+            11,
+            15
+          ],
+          "label": "宽站姿",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "archer": {
+      "label": "弓箭手",
+      "guide": "references/professions/archer.md",
+      "frames": 252,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–4 双马尾和披片与眼鼻分开量。5–12 查远腿回收和手套。13–20 对比 14、18 的展开和 16、20 的收腿，注意长裙片遮挡远足。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            5,
+            12
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 5–12 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            13,
+            20
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 13–20 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            26,
+            30
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 26–30 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            21,
+            25
+          ],
+          "label": "开弓架势",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
+    },
+    "imperialknight": {
+      "label": "帝国骑士",
+      "guide": "references/professions/imperialknight.md",
+      "frames": 150,
+      "notes": [
+        {
+          "kind": "known",
+          "text": "1–4 稳定颈部与眼线。11–18 抬膝时避开后披风看髋。19 和 23 按近腿遮挡辨认腾空及支撑，单独核对枪锚握点。",
+          "source": "原版图层与同坐标空手、装备逐帧复核"
+        }
+      ],
+      "actions": {
+        "待机": {
+          "family": "idle",
+          "frames": [
+            1,
+            4
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 1–4 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "走路": {
+          "family": "walk",
+          "frames": [
+            11,
+            18
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 11–18 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跑步": {
+          "family": "run",
+          "frames": [
+            19,
+            26
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 19–26 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        },
+        "跳跃": {
+          "family": "jump",
+          "frames": [
+            48,
+            52
+          ],
+          "inferred": [
+            {
+              "text": "逐格核对 48–52 的手脚与轮廓。动作名称和游戏首尾关系待验证。",
+              "source": "客户端分层与基础分组，资源编号顺序"
+            }
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "frames": [
+            5,
+            10
+          ],
+          "label": "开步侧身",
+          "source": "原版连续帧视觉复核，游戏调用待验证"
+        }
+      ]
     }
   }
 }

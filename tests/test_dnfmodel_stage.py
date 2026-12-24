@@ -100,7 +100,7 @@ class Stage(Base):
         report = json.loads((self.design_dir / "motion" / "report.json").read_text("utf-8"))
         ids = [f["id"] for g in report["groups"] if g["action"] in names for f in g.get("findings", []) if f["status"] == "open"]
         for fid in ids:
-            self.run_cli("motion", self.pid, "--review", fid, "--verdict", "ok", "--note", note)
+            self.run_cli("motion", self.pid, "--review", fid, "--verdict", "ok", "--note", f"{fid} {note}")
         return ids
 
     def stage(self, *args):
@@ -136,6 +136,25 @@ class Stage(Base):
         self.agent_ok("战斗待机", "走路", "跳跃")
 
     # ------------------------------------------------------------ phases
+
+    def test_repaired_four_group_pilot_asks_for_one_joint_review_before_other_actions(self):
+        design, _ = self.make(drawn=range(31))
+        data = json.loads((design / "patch.json").read_text("utf-8"))
+        data["pilot_policy"] = "four"
+        (design / "patch.json").write_text(json.dumps(data), "utf-8")
+        self.run_cli("pilot", self.pid, "review", "--note", "模拟连播复核")
+        self.run_cli("pilot", self.pid, "approve", "--note", "模拟玩家同意")
+        self.run_cli("pilot", self.pid, "approve-action", "--clip", "跳跃")
+        self.draw([9, 25], color=(80, 30, 200))
+        step = self.json_cli("status", self.pid)["next"]
+        self.assertIn("连播四组小样", step)
+        self.assertNotIn("approve-action", step)
+        self.run_cli("pilot", self.pid, "review", "--note", "模拟重看四组")
+        self.assertNotIn("approve-action", self.json_cli("status", self.pid)["next"])
+        self.run_cli("pilot", self.pid, "approve", "--note", "模拟复核通过")
+        step = self.json_cli("status", self.pid)["next"]
+        self.assertIn("approve-action --clip 跳跃", step)
+        self.assertNotIn("approve-action --clip 走路", step)
 
     def test_pilot_approval_moves_on_to_the_common_actions(self):
         self.make()

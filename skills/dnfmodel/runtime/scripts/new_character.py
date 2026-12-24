@@ -13,7 +13,7 @@ from dnf_paths import require_game
 from character_catalog import resolve_character, LABELS
 from dnf_resources import read_npk
 
-from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace
+from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace, replace_file
 DESIGN = ROOT / "design"
 
 
@@ -26,7 +26,7 @@ def write(path, data):
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
         json.dump(data, tmp, ensure_ascii=False, indent=2)
         tmp.write("\n")
-    Path(tmp.name).replace(path)
+    replace_file(tmp.name, path)
 
 
 def compatible_weapons(game, preset):
@@ -215,7 +215,7 @@ def main():
     if "preview" in preset and sorted(data["composite_order"]) != sorted(preset["composite_order"]):
         raise SystemExit("原版衣物图层与预设不同，请核对后再分段。")
     detect = "weapon_center" if role["cls"] == "fighter" else "visible_skin" if role["cls"] == "gunner" else "arm_end"
-    data.update(title=f"{role['name']} · {name}", partial_review=True, review_frames=preset.get("review_frames", {}),
+    data.update(title=f"{role['name']} · {name}", partial_review=True, pilot_policy="four", review_frames=preset.get("review_frames", {}),
                 weapon={"kind":role["weapon"], "label":role["weapon_label"], "layers":role["weapon_layers"]},
                 hand_detect=detect, grips_per_frame=2 if detect=="weapon_center" else 1,
                 grip_fallback=detect=="arm_end", grip_gap=detect=="arm_end", graft_hands=False,

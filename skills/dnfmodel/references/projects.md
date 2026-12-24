@@ -2,12 +2,14 @@
 
 所有进度都在工作区的文件里，与对话无关。关掉 Codex、换会话、重启电脑、升级 Skill 之后都能接着做。
 
+**用新工艺做的角色不在这里。** `dnfmodel projects` 里没有的，先看 `dnfmodel h3 进度`：它列出每个角色录到第几段、成品帧齐没齐、打没打包。接着做见 [video-craft.md](video-craft.md)，下面的命令不用于这些角色。
+
 ## 玩家怎么说 → 你怎么做
 
 | 玩家说 | 命令 |
 |---|---|
 | 打开以前的补丁 / 我做过哪些 | `dnfmodel projects` |
-| 继续纲手 / 继续上次那个 | `dnfmodel resume 纲手`（不写名字就取最近改过的工程） |
+| 继续小红 / 继续上次那个 | `dnfmodel resume 小红`（不写名字就取最近改过的工程） |
 | 这个补丁还缺什么 | `dnfmodel status <工程>`；要看每组动作的检查和确认状态用 `dnfmodel stage <工程>` |
 | 我标了几个问题 | `dnfmodel issues <工程>` |
 | 另存一份 / 我想再做一个版本 | `dnfmodel fork <工程> <新ID> --name 新名字` |
@@ -18,7 +20,7 @@
 | 发一份给朋友 / 只要能接着做 | `dnfmodel backup <工程> --light`（精简导出，不含快照），对方 `dnfmodel import <zip>` |
 | 我以前在 dnfmodel 仓库里做的工程 | `dnfmodel import <旧仓库目录> --project <ID>`；不写 `--project` 就导入登记表里的全部工程 |
 
-`find`、`status`、`resume` 都接受工程 ID、名字、角色名的一部分（“纲手”“乱菊”）。一个名字对上好几个工程时（两个“赤燕”），`resume` 和 `status` 的第一行会写“注意：有 N 个看起来一样的工程……”，`--json` 里 `ambiguous: true`，`picked.candidates` 列出每个工程画了多少帧、在哪个阶段。这时先用玩家听得懂的话问是哪一个（“全套那个还是小样那个？”），确认后用工程 ID 接着做。给的是工程 ID 时不会有这个提醒。
+`find`、`status`、`resume` 都接受工程 ID、名字、角色名的一部分。一个名字对上好几个工程时（两个“小红”），`resume` 和 `status` 的第一行会写“注意：有 N 个看起来一样的工程……”，`--json` 里 `ambiguous: true`，`picked.candidates` 列出每个工程画了多少帧、在哪个阶段。这时先用玩家听得懂的话问是哪一个（“全套那个还是小样那个？”），确认后用工程 ID 接着做。给的是工程 ID 时不会有这个提醒。
 
 ## resume 之后
 

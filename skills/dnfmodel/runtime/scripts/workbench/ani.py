@@ -37,14 +37,14 @@ OVERLAY = ROOT / "output/ani_workbench_v02/skills.json"
 if (ROOT / "output/ani_workbench_v03/skills.json").is_file():
     OVERLAY = ROOT / "output/ani_workbench_v03/skills.json"
 KB = ROOT / "kb/kb.sqlite"
-DORO = ROOT / "design/doro_orange_effects"
-DORO_SCENES = tuple(DORO / "workbench" / f"ani_{name}.json" for name in ("missile", "rain", "candy"))
+ADDON = ROOT / "design/addon_orange_effects"
+ADDON_SCENES = tuple(ADDON / "workbench" / f"ani_{name}.json" for name in ("missile", "rain", "candy"))
 ROLES = {
     "gunner_at": dict(project="claude", design="claude_gunner", label="女枪手 · Claude 大小姐"),
     "swordman_at": dict(project="dragon", design="gpt_dragon_slayer_v03", label="女鬼剑 · GPT 龙娘"),
     "mage": dict(project="whale", design="fatfish_whale_maid", label="女法师 · 鲸鱼娘"),
 }
-SOURCES = {"official", "claude", "dragon", "whale", "doro", "installed", "patched"}
+SOURCES = {"official", "claude", "dragon", "whale", "addon", "installed", "patched"}
 MAX_PAYLOAD = 128 * 1024 * 1024
 MAX_PIXELS = 16_777_216
 _lock = threading.RLock()
@@ -202,29 +202,29 @@ def _template(path):
     return result
 
 
-def _doro_tokens():
-    return tuple(_token(path) for path in DORO_SCENES if path.is_file())
+def _addon_tokens():
+    return tuple(_token(path) for path in ADDON_SCENES if path.is_file())
 
 
 @lru_cache(maxsize=4)
-def _doro_data(tokens):
+def _addon_data(tokens):
     presentations, animations = {}, {}
     for path, size, _ in tokens:
         if size > 256 * 1024:
-            raise ValueError("Doro preview record exceeds 256 KiB")
+            raise ValueError("Addon preview record exceeds 256 KiB")
         data = json.loads(Path(path).read_text("utf-8"))
         skill = data["skill"]
         if skill in presentations or not re.fullmatch(r"skill_[a-f0-9]{24}", skill):
-            raise ValueError("Invalid or repeated Doro skill id")
+            raise ValueError("Invalid or repeated Addon skill id")
         options = data["presentations"]
         ids = [option["id"] for option in options]
-        if len(ids) != len(set(ids)) or any(not re.fullmatch(r"doro-[a-z0-9-]+", id) for id in ids):
-            raise ValueError("Invalid or repeated Doro presentation id")
-        presentations[skill] = [dict(option, comparisonSource="doro") for option in options]
+        if len(ids) != len(set(ids)) or any(not re.fullmatch(r"addon-[a-z0-9-]+", id) for id in ids):
+            raise ValueError("Invalid or repeated Addon presentation id")
+        presentations[skill] = [dict(option, comparisonSource="addon") for option in options]
         for animation in data.get("animations", []):
             id = animation["id"]
-            if id in animations or not re.fullmatch(r"doro_[a-z0-9_]+", id):
-                raise ValueError("Invalid or repeated Doro animation id")
+            if id in animations or not re.fullmatch(r"addon_[a-z0-9_]+", id):
+                raise ValueError("Invalid or repeated Addon animation id")
             for frame in animation["frames"]:
                 if frame.get("imagePath"):
                     _clean_path(frame["imagePath"])
@@ -240,9 +240,9 @@ def _catalog_data():
     base_token = _token(path)
     overlay, _ = _overlay_data()
     extra_folder = OVERLAY.parent / "animations"
-    doro_tokens = _doro_tokens()
+    addon_tokens = _addon_tokens()
     token = (base_token, _token(OVERLAY) if OVERLAY.is_file() else None,
-             _token(extra_folder) if extra_folder.is_dir() else None, doro_tokens)
+             _token(extra_folder) if extra_folder.is_dir() else None, addon_tokens)
     if _catalogue and _catalogue[0] == token:
         return _catalogue[1:]
     if base_token[1] > 64 * 1024 * 1024:
@@ -255,7 +255,7 @@ def _catalog_data():
     sources, source_issues = _catalog_sources(data, overlay)
     data = dict(data, sources=sources)
     extras, extra_issues = _extra_entries(data, overlay, original_by_id)
-    _, doro_animations = _doro_data(doro_tokens)
+    _, addon_animations = _addon_data(addon_tokens)
     rows = rows + extras
     data = dict(data, entries=rows, extraAnimationIssues=source_issues + extra_issues)
     by_id, allowed = {}, {r: set() for r in ROLES}
@@ -271,10 +271,10 @@ def _catalog_data():
                 allowed[row["role"]].update((clean, _template(clean)))
             except ValueError:
                 continue  # Unsupported declarations stay visible in the catalogue's issues.
-    for id, animation in doro_animations.items():
+    for id, animation in addon_animations.items():
         if id in by_id:
-            raise ValueError("Doro preview animation collides with the historical catalogue")
-        by_id[id] = dict(id=id, role="mage", entryOrigin="doro-preview")
+            raise ValueError("Addon preview animation collides with the historical catalogue")
+        by_id[id] = dict(id=id, role="mage", entryOrigin="addon-preview")
         for frame in animation["frames"]:
             if frame.get("imagePath"):
                 clean = _clean_path(frame["imagePath"])
@@ -464,12 +464,12 @@ def _merge_skill(skill, with_icon=True):
     result["previewable"] = bool(incoming and result["kind"] == "active"
                                  and _composition_playable(result["composition"], skill["role"]))
     if skill["role"] == "mage":
-        options, _ = _doro_data(_doro_tokens())
-        doro = options.get(skill["id"], [])
-        if doro:
-            result["presentationOptions"] = [*result.get("presentationOptions", []), *doro]
-            if not result["previewable"] and _composition_playable(doro[0], "mage"):
-                result.update(composition=doro[0], previewable=True, presentationReady=True)
+        options, _ = _addon_data(_addon_tokens())
+        addon = options.get(skill["id"], [])
+        if addon:
+            result["presentationOptions"] = [*result.get("presentationOptions", []), *addon]
+            if not result["previewable"] and _composition_playable(addon[0], "mage"):
+                result.update(composition=addon[0], previewable=True, presentationReady=True)
     result["presentationIssues"] = list(incoming.get("issues", [])) + problems if incoming else problems
     result["presentationSource"] = dict(schemaVersion=overlay.get("schemaVersion", 2),
                                       sourceId=overlay.get("sourceId"), independentOverlay=True)
@@ -645,7 +645,7 @@ def catalog(role="gunner_at", q="", category="", offset=0, limit=60, include_met
         raise ValueError("include_metadata must be boolean")
     with _lock:
         data, by_id, _ = _catalog_data()
-        rows = [r for r in by_id.values() if r["role"] == role and r.get("entryOrigin") != "doro-preview"]
+        rows = [r for r in by_id.values() if r["role"] == role and r.get("entryOrigin") != "addon-preview"]
         categories = sorted({r.get("category", "") for r in rows})
         if category and category != "all":
             rows = [r for r in rows if r.get("category") == category]
@@ -684,8 +684,8 @@ def animation(id):
         _, by_id, _ = _catalog_data()
         if not isinstance(id, str) or id not in by_id:
             raise ValueError("Unknown ANI id")
-        if by_id[id].get("entryOrigin") == "doro-preview":
-            return dict(_doro_data(_doro_tokens())[1][id])
+        if by_id[id].get("entryOrigin") == "addon-preview":
+            return dict(_addon_data(_addon_tokens())[1][id])
         path = (DATA / "animations" / (id + ".json")).resolve()
         if path.parent != (DATA / "animations").resolve():
             raise ValueError("ANI data file has an invalid id")
@@ -714,7 +714,7 @@ def _authorized(path, role):
 def _source(source, role):
     if source not in SOURCES:
         raise ValueError("Unknown ANI comparison source")
-    if source in {"patched", "installed"} or source == "doro" and role == "mage":
+    if source in {"patched", "installed"} or source == "addon" and role == "mage":
         return source
     if source != "official" and source != ROLES[role]["project"]:
         raise ValueError("Patch source does not belong to the selected role")
@@ -766,8 +766,8 @@ def _config(role):
 def _project_npks(source, role):
     if source == "official":
         return []
-    if source == "doro":
-        config = _configuration(_token(DORO / "patch.json"))
+    if source == "addon":
+        config = _configuration(_token(ADDON / "patch.json"))
         package = ROOT / "output" / config["out"] / f"{config['npk_stem']}_v{config['version']:02d}.NPK"
         return [package] if package.is_file() else []
     config = _config(role)
@@ -887,7 +887,7 @@ def _workspace_geometry(role, source):
 def _select(path, source, role, packages):
     for package in packages:
         if path in _entries(_token(package)):
-            return package, source if source == "doro" else ROLES[role]["project"], True, False
+            return package, source if source == "addon" else ROLES[role]["project"], True, False
     official = _official(path, _token(KB)) if KB.is_file() else None
     if official:
         return official, "official", False, source != "official"

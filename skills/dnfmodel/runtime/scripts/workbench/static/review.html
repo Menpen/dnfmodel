@@ -13,6 +13,8 @@
   <label class="field">配置 <select id="project"></select></label>
   <span id="summary" class="muted"></span>
   <span class="spacer"></span>
+  <button id="playPilot" type="button" hidden aria-pressed="false" title="按休闲待机、战斗待机、走路、奔跑的顺序用同一画框播放">四组小样连播</button>
+  <button id="playAll" type="button" hidden aria-pressed="false" title="按原始帧号从第一帧播到最后一帧，使用固定画框">全动作连播</button>
   <button id="modeSwitch" type="button" hidden title="简洁视图只放要你判断的内容；专业视图有全部动作、逐帧和问题单">专业视图</button>
   <button id="allIssues" type="button" aria-pressed="false">问题总表</button>
   <button id="reload" type="button" title="重新读取帧和审核记录（final 或打包之后）">刷新</button>
@@ -54,7 +56,15 @@
   <main id="viewer">
     <div class="title"><h2 id="unitTitle">读取中…</h2><span id="unitSub" class="muted"></span></div>
     <p id="sceneNote" class="scene-note" hidden></p>
+    <div id="pilotGroups" class="row" role="group" aria-label="四组小样定位" hidden></div>
     <div id="stage"></div>
+    <p id="referenceError" class="scene-note changed" role="alert" hidden>原版素体读取失败。请核对本职业的客户端资源，或取消勾选“原版素体”继续对照。</p>
+    <div id="timeline" class="row" hidden>
+      <button id="restartAll" type="button">从头播放</button>
+      <input id="seekAll" type="range" min="1" step="1" aria-label="全动作帧号">
+      <span id="allProgress"></span>
+      <span id="allStatus" role="status"></span>
+    </div>
     <div class="controls">
       <button id="play" type="button">暂停</button>
       <button id="prev" type="button">上一帧</button>
@@ -64,6 +74,7 @@
       <label class="field">速度 <input id="fps" type="range" min="2" max="30" step="1" value="10"> <span id="fpsText"></span></label>
       <label class="field">显示 <select id="view"><option value="side">并排</option><option value="overlay">叠加</option><option value="new">只看新版</option></select></label>
       <label class="field">背景 <select id="backdrop"><option value="#56617a">灰蓝</option><option value="#22282a">深色</option><option value="#c2c0ac">浅色</option><option value="#ff00ff">品红</option></select></label>
+      <label class="field" id="bodyField" hidden title="仅将原版一侧切换到本职业身体层的灰模，保留新版的装备选择"><input id="bodyOnly" type="checkbox">原版素体</label>
       <label class="field" id="weaponField"><input id="weapon" type="checkbox" checked> <span id="weaponLabel">带武器</span></label>
       <label class="field" id="weaponSelectField" hidden>武器种类 <select id="weaponSelect" aria-label="武器种类"></select></label>
       <label class="field" id="frontField" hidden><input id="frontTrial" type="checkbox"> <span id="frontLabel"></span></label>
@@ -74,6 +85,7 @@
   </main>
 
   <aside class="review">
+    <section id="referenceCard" class="card" hidden></section>
     <section id="motionGuide" class="card" hidden>
       <div class="row">
         <h3 id="motionTitle"></h3>

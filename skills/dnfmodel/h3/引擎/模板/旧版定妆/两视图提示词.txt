@@ -1,0 +1,10 @@
+Use your built-in image generation tool exactly ONCE, then save the result as @OUT@ in the current directory. Do not draw it with code and do not post-process it. Canvas size @SIZE@.
+
+Attached images, in order: (1) if present, a row of the game's own official sprites = the quality bar only: match their finish, never copy their costumes; (2) the canvas: the game's default character on the LEFT, a plain slate-blue placement silhouette on the RIGHT; (3) the reference of the wanted character = take the design from it.
+
+Prompt for the image tool:
+"Repaint the canvas as a two-view sprite sheet of one character, 【一句话写角色：姓名、年龄感、性别、气质；孩子角色写明 wholesome all-ages、衣着完整】, fully clothed. LEFT: replace the default character at the identical position, body height, pose, limb placement, head size and three-quarter facing toward screen-right. RIGHT: exactly the same character, same size and same calm standing pose, seen from behind on the silhouette, soles on the same baseline, back of the head only, no face. Nothing of the default character's clothes or hair and nothing of the slate-blue silhouette remains. The default figure is about @TALL@ squares tall; do not enlarge the character to fill the canvas.
+MUST BE RECOGNISABLE (each drawn large and clear enough to read at real size): 【编号写 8-10 条识别特征：发型发色、眼睛、上衣、领口、袖、下装、鞋、挂件】. BACK: 【背面单独写】
+DETAIL ZONES / COLOUR SEPARATION / VALUE: 【这一张的方向：细节放哪、哪里安静、冷暖和明暗怎么分。四张只有这段不同】
+FACE: same eye position as the default character: one dark upper-lash stroke, iris of two squares in the character's eye colour, one-square mouth, clean skin.
+TECHNIQUE: real hand-placed sprite pixel art enlarged 8 times on a strict @GRID@ grid of flat 8x8 px squares, hard edges, no blur, no smooth gradients, no anti-aliasing, no dithering, no random noise. Crisp hard-edged clusters; outlines one square wide in each material's own darkest tone. Around 55 colours in total, shared by both views. No weapon, empty hands, no effects, no text. Background plain flat grey RGB 128,128,128."

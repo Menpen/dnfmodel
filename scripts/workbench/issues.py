@@ -104,6 +104,8 @@ def repro(ident, issue):
         query["wo"] = int(bool(layers["weapon"]))
     if "front" in layers:
         query["ft"] = int(bool(layers["front"]))
+    if layers.get("mannequin"):
+        query["ref"] = "mannequin"
     for key, short in (("view", "view"), ("fps", "fps"), ("backdrop", "bd")):
         if ctx.get(key) is not None:
             query[short] = ctx[key] if not isinstance(ctx[key], float) or not ctx[key].is_integer() else int(ctx[key])
@@ -126,7 +128,7 @@ def context_text(issue):
                         if ctx.get("weapon_layers") else ""))
     layers = ctx.get("layers") or {}
     if layers:
-        names = {"weapon": "装备层", "front": "前景试验"}
+        names = {"weapon": "装备层", "front": "前景试验", "mannequin": "原版素体"}
         parts.append("图层 " + "，".join(f"{names.get(k, k)}{'开' if v is True else '关' if v is False else v}" for k, v in layers.items()))
     if ctx.get("view"):
         parts.append(VIEW_TEXT.get(ctx["view"], ctx["view"]))

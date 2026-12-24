@@ -22,6 +22,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
@@ -43,7 +44,11 @@ DESIGN = ROOT / "design"
 OUTPUT = ROOT / "output"
 LIMIT = 200_000
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
-workers, workers_lock = {}, threading.Lock()
+# A renderer imports a complete design and its client archives. Keep at most
+# the current design and one recent comparison, even in large workspaces.
+MAX_WORKERS = 2
+workers, workers_lock = {}, threading.Condition()
+closing = False
 units_cache, cover_cache = {}, {}
 
 
@@ -69,43 +74,88 @@ def free_port():
         return s.getsockname()[1]
 
 
+def _stop_worker(w):
+    process = w["process"]
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    process.stdin.close()
+
+
+def _start_worker(ident):
+    port = free_port()
+    log = DESIGN / ident / "workbench"
+    log.mkdir(parents=True, exist_ok=True)
+    game = dnf_paths.GAME or ROOT / ".local" / "no-client"
+    with (log / "worker.log").open("w", encoding="utf-8") as stream:
+        process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "worker.py"), ident, str(port)],
+                                   cwd=ROOT, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT,
+                                   env={**os.environ, dnf_paths.ENV: str(game), "OPENBLAS_NUM_THREADS": "1",
+                                        "DNF_WORKER_PARENT_PIPE": "1"})
+    units_cache.pop(ident, None)
+    return dict(process=process, port=port, users=0, ready=False)
+
+
+@contextmanager
 def worker(ident):
-    """The design's worker, started if needed. A worker that went idle and exited is started again."""
+    """Pin the renderer through the whole request. Never evict a busy editor."""
     if not (DESIGN / ident / "patch.json").exists():
         raise KeyError(ident)
     with workers_lock:
-        w = workers.get(ident)
-        if w and w["process"].poll() is None:
-            return w["port"]
-        port = free_port()
-        log = DESIGN / ident / "workbench"
-        log.mkdir(parents=True, exist_ok=True)
-        game = dnf_paths.GAME or ROOT / ".local" / "no-client"
-        process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "worker.py"), ident, str(port)], cwd=ROOT,
-                                   env={**os.environ, dnf_paths.ENV: str(game)},
-                                   stdout=open(log / "worker.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT)
-        workers[ident] = dict(process=process, port=port)
-        units_cache.pop(ident, None)
-    for _ in range(240):
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=1).read()
-            return port
-        except (urllib.error.URLError, OSError):
-            if process.poll() is not None:
-                raise RuntimeError(f"worker for {ident} exited; see design/{ident}/workbench/worker.log")
-            time.sleep(0.5)
-    raise RuntimeError(f"worker for {ident} did not start")
+        while True:
+            if closing:
+                raise RuntimeError("工作台正在关闭")
+            w = workers.get(ident)
+            if w and w["process"].poll() is None:
+                break
+            if w:
+                _stop_worker(workers.pop(ident))
+            if len(workers) >= MAX_WORKERS:
+                idle = next((key for key, item in workers.items() if not item["users"]), None)
+                if idle is None:
+                    workers_lock.wait()
+                    continue
+                _stop_worker(workers.pop(idle))
+            w = _start_worker(ident)
+            break
+        workers.pop(ident, None)
+        workers[ident] = w  # dict order: least recently used first
+        w["users"] += 1
+    try:
+        port = w["port"]
+        if not w["ready"]:
+            for _ in range(240):
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=1) as r:
+                        r.read()
+                    w["ready"] = True
+                    break
+                except (urllib.error.URLError, OSError):
+                    if w["process"].poll() is not None:
+                        raise RuntimeError(f"worker for {ident} exited; see design/{ident}/workbench/worker.log")
+                    time.sleep(0.5)
+            else:
+                raise RuntimeError(f"worker for {ident} did not start")
+        yield port
+    finally:
+        with workers_lock:
+            w["users"] -= 1
+            workers_lock.notify_all()
 
 
 def ask(ident, path, *, payload=None, **query):
-    port = worker(ident)
-    url = f"http://127.0.0.1:{port}{path}" + (f"?{urlencode(query)}" if query else "")
-    request = url if payload is None else urllib.request.Request(
-        url, data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=600) as r:
-        return r.read(), r.headers.get("Content-Type")
+    with worker(ident) as port:
+        url = f"http://127.0.0.1:{port}{path}" + (f"?{urlencode(query)}" if query else "")
+        request = url if payload is None else urllib.request.Request(
+            url, data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=600) as r:
+            return r.read(), r.headers.get("Content-Type")
 
 
 def units(ident, refresh=False):
@@ -132,6 +182,23 @@ def official_note(asset, unit):
     return dict(state=status["state"], errors=sorted(status["errors"].values())[:3])
 
 
+def approved_board(ident):
+    """Only the verified static board of this design. The URL never accepts a file path."""
+    if not ident or ident in (".", "..") or any(c in ident for c in "/\\:") or not (DESIGN / ident / "patch.json").is_file():
+        raise KeyError(ident)
+    if not (DESIGN / ident / "baseline").is_dir():
+        return None
+    from dnfmodel.baseline import approved_reference
+    from dnfmodel.common import UserError
+    try:
+        board = approved_reference(ROOT, ident)
+        if board and not board.resolve().is_relative_to((DESIGN / ident / "baseline").resolve()):
+            raise ValueError("外观基准路径无效")
+        return board
+    except (OSError, UserError) as error:
+        raise ValueError("外观基准不可用，请重新核对确认记录和图片。") from error
+
+
 def design_state(ident, refresh=False):
     if refresh:
         render.reset()
@@ -143,7 +210,15 @@ def design_state(ident, refresh=False):
             note = official_note(a, u)
             if note:
                 u["official_note"] = note
-    return dict(assets=listing, issues=state["issues"], units=state["units"])
+    result = dict(assets=listing, issues=state["issues"], units=state["units"])
+    if any(a["kind"] == "character" for a in listing):
+        import player
+        result["pilot"] = player.pilot_info(ident, player.patch_data(ident))
+        try:
+            result["baseline"] = bool(approved_board(ident))
+        except ValueError as error:
+            result["baseline_error"] = str(error)
+    return result
 
 
 def _prepare_event(ident, payload, index=None):
@@ -537,6 +612,11 @@ class Handler(BaseHTTPRequestHandler):
                 ident, what = parts[2], parts[3]
                 if what == "state":
                     return self._json(design_state(ident, refresh=q.get("refresh") == "1"))
+                if what == "baseline" and len(parts) == 4:
+                    board = approved_board(ident)
+                    if not board:
+                        return self._json(dict(error="尚无已确认的外观基准"), 404)
+                    return self._send(board.read_bytes(), "image/png")
                 if what == "frame-edit" and len(parts) == 4:
                     try:
                         slot = int(q.get("slot", ""))
@@ -548,7 +628,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(body, kind or "image/webp", cache="max-age=86400")  # the page puts the unit version in the URL
                 if what == "atlas":
                     body, kind = ask(ident, "/atlas", asset=q["asset"], unit=q["unit"], side=q["side"], weapon=q.get("weapon", "0"), box=q.get("box", ""), v=q.get("v", ""))
-                    return self._send(body, kind or "image/webp", cache="max-age=86400")
+                    cache = "no-store" if q["side"] == "mannequin" else "max-age=86400"
+                    return self._send(body, kind or "image/webp", cache=cache)
                 if what == "player":
                     return self._json(player_overview(ident))
                 if what == "decisions":
@@ -585,12 +666,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
+            self.close_connection = True
             return self._json(dict(error="bad content length"), 400)
         if length < 0 or length > LIMIT:
+            self.close_connection = True  # the body stays unread; it must not be taken for the next request
             return self._json(dict(error="too large"), 413)
         # A page on another site cannot post here: browsers send Origin on cross-site POSTs.
         origin = self.headers.get("Origin")
         if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
+            self.rfile.read(length)  # within the limit; left unread it would be taken for the next request
             return self._json(dict(error="cross-site request refused"), 403)
         try:
             payload = json.loads(_body_text(self.rfile.read(length)))
@@ -658,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def warm():
-    """Only warm local projects. Examples without source files cannot render a review."""
+    """Explicit development helper only. Server startup never loads designs."""
     visible, _ = progress.dashboard_projects()
     for p in visible:
         if p.get("current") and not p.get("archived"):
@@ -678,7 +762,7 @@ def _stop_file():
 
 
 def main():
-    global STOP_TOKEN
+    global STOP_TOKEN, closing
     sys.stdout.reconfigure(encoding="utf-8")
     port = int(next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--port=")), 8800))
     from open_workbench import identity
@@ -693,13 +777,16 @@ def main():
     except OSError as exc:
         STOP_TOKEN = None
         print(f"stop file not written: {exc}", flush=True)
-    threading.Thread(target=warm, daemon=True).start()
     try:
         server.serve_forever()
     finally:
         server.server_close()
-        for w in workers.values():
-            w["process"].terminate()
+        with workers_lock:
+            closing = True
+            workers_lock.notify_all()
+            for w in workers.values():
+                _stop_worker(w)
+            workers.clear()
         try:
             if json.loads(stop_file.read_text("ascii")).get("token") == STOP_TOKEN:
                 stop_file.unlink()

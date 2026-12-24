@@ -33,11 +33,11 @@ CROSS_TOP = 4           # TRIAL: per frame, at most this many frames of other ac
 SHARE_KINDS = ("identical", "shifted", "near")
 KIND_TEXT = {"identical": "完全相同", "shifted": "同一张图整体平移", "near": "近似（差异很小）", "local": "仅局部变化",
              "different": "明显不同"}
-# Sheet capacity and repair images measured on the 赤燕 acceptance run (scratchpad chiyan_ws, 2026-12-18, one run, female
+# Sheet capacity and repair images measured on the sample acceptance run (2026-12-18, one run, female
 # fighter 136 frames): 13 full-set sheets of 8-12 frames (median 9) after a 12-frame pilot sheet; 16 distinct generated
 # sheets for 136 frames, 2 of them small repair sheets (idlefix 4 frames, return19 1 frame). Used only when the workspace has
 # no sheet records of its own.
-CHIYAN = dict(source="赤燕验收记录（2026-12-18，女格斗家 136 帧，一次运行）", per_sheet=[8, 12], median=9, sheets=16,
+FIGHTER_SAMPLE = dict(source="女格斗家样例验收记录（2026-12-18，女格斗家 136 帧，一次运行）", per_sheet=[8, 12], median=9, sheets=16,
               main_sheets=14, repair_sheets=2, frames=136, reimports=6)
 DEFAULT_CAP = (8, 12)
 STORE_MIN = 256 * 1024  # store-audit default: files from 256 KB
@@ -379,7 +379,7 @@ def dupes_text(r):
 
 
 def calibration():
-    """Frames per sheet and repair sheets measured from this workspace's sheet records, else the 赤燕 acceptance numbers."""
+    """Frames per sheet and repair sheets measured from this workspace's sheet records, else the sample acceptance numbers."""
     per, images, reimports, repair = [], 0, 0, 0
     for batch in sorted(env.DESIGN.glob("*/sheets/*/batch.json")):
         try:
@@ -400,7 +400,7 @@ def calibration():
         else:
             per.append(n)
     if len(per) < 3:
-        return dict(CHIYAN, measured=False)
+        return dict(FIGHTER_SAMPLE, measured=False)
     per.sort()
     return dict(source=f"本工作区的动作表记录（{len(per)} 张主表）", per_sheet=[per[0], per[-1]], median=per[len(per) // 2],
                 sheets=images, main_sheets=len(per), repair_sheets=repair, reimports=reimports, measured=True)
@@ -466,15 +466,16 @@ def _phases_class(name):
     groups = cs.groups_of(clip_list)
     data = {"class": skel.cls, "equipment": skel.equipment, "frames": skel.frames}
     rules = kmotion.load_rules()
-    fam = {a: kmotion.rules_for(a, data, rules)["family"] for a in groups}
-    idle = [a for a in groups if plans.IDLE.search(a) and not plans.NOT_IDLE.search(a)]
-    run = [a for a in groups if plans.RUN.search(a)]
-    p1a = ([idle[0]] if idle else []) + ([run[0]] if run else [])
+    fam = {a: kmotion.rules_for(a, data, rules, slots=groups[a])["family"] for a in groups}
+    picked = plans.resolve_four_groups(groups, data)
+    p1a = [g["action"] for g in picked]
+    gaps = ["需核实" + label for family, label in plans.PILOT_FAMILIES.items()
+            if not any(g["id"] == family for g in picked)]
     rest = [a for a in groups if a not in p1a]
     p1b = [a for a in rest if fam[a] in ("battle_idle", "walk", "jump", "idle", "run")]
     p2 = [a for a in rest if a not in p1b]
     slots = sorted(s for a in p1a for s in groups[a])
-    return groups, dict(phase1a=p1a, phase1b=p1b, phase2=p2), slots, [], row
+    return groups, dict(phase1a=p1a, phase1b=p1b, phase2=p2), slots, gaps, row
 
 
 def estimate(pid=None, cls=None, cap=None, dupes=None):
@@ -496,6 +497,10 @@ def estimate(pid=None, cls=None, cap=None, dupes=None):
         who = dict(project=None, target=crow["name"], frames=crow["frames"])
     else:
         raise UserError("要给工程名，或者 --class 职业名。")
+    if cls or (pid and data.get("pilot_policy") == "four"):
+        from . import plan as plans
+        lo_cap, hi_cap = min(lo_cap, plans.SHEET_LIMIT), min(hi_cap, plans.SHEET_LIMIT)
+
     def cost(sizes, phase):
         sizes = [n for n in sizes if n]
         lo = pack(sizes, hi_cap, keep_order=False) if sizes else 0
@@ -508,7 +513,7 @@ def estimate(pid=None, cls=None, cap=None, dupes=None):
     keys = ("sheets", "images", "todo_sheets", "todo_images")
     total = {k: [0, 0] for k in keys}
     total.update(frames=0, todo=0)
-    for phase, label in (("phase1a", "第一阶段·小样（待机和跑步）"), ("phase1b", "第一阶段·常用动作（战斗待机、走路、跳跃等）"),
+    for phase, label in (("phase1a", "第一阶段·小样"), ("phase1b", "第一阶段·其余常用动作"),
                          ("phase2", "第二阶段·其余动作")):
         actions = phases[phase]
         sizes = [len(groups[a]) for a in actions]

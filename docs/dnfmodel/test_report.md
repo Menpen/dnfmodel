@@ -2,7 +2,7 @@
 
 ## 第二轮（0.2.0 候选，2026-12-17）
 
-开发机：Windows 11 Pro 10.0.26300 x64，Node v24.18.1 / npm 12.0.2，Python 3.12.10，DNF 客户端在 `C:\WeGameApps\地下城与勇士：创新世纪`。没有启动游戏，没有写游戏目录，没有调用付费服务；收费相关测试都用本机替身服务器并统计请求数。
+开发机：Windows 11 Pro 10.0.26300 x64，Node v24.18.1 / npm 12.0.2，Python 3.12.10，DNF 客户端装在默认位置（路径含中文和全角冒号）。没有启动游戏，没有写游戏目录，没有调用付费服务；收费相关测试都用本机替身服务器并统计请求数。
 
 ```
 python scripts/build_dnfmodel_skill.py --check      与源码一致（99 个生成文件），没有多余文件
@@ -17,7 +17,7 @@ python -X utf8 -m unittest discover -s tests -v     Ran 135 tests in 264.6s — 
 | test_dnfmodel | 22 | 改 | 音频测试改用 `--custom-path`；缺密钥测试改为指向不通的本机地址 |
 | test_dnfmodel_game | 4 | 改 | 用本机客户端：两种骨架、工作台问题单、导出（导出文本不含本机路径、写明未解决的问题单）、旧工程 |
 | **test_dnfmodel_flow** | 20 | 新 | 小样记录与推断、工作台首页一致、确认门槛、“满意后做全套”与“只做小样”、职业来源、估时、复核提示；动作表 plan/import/check（含验收的真实 pilot.png）、冻结、锚点、杂点、风格锚点、恢复保留原图和确认 |
-| **test_dnfmodel_history** | 14 | 新 | 精确恢复（新进程比合成图）、分层工程、零帧快照、注入失败回滚、文件占用回滚、只恢复画面、另存、批量导入重试、不覆盖、空 designs、Doro 编辑器、完整/轻量备份换机、乱菊带快照换机、同秒快照 |
+| **test_dnfmodel_history** | 14 | 新 | 精确恢复（新进程比合成图）、分层工程、零帧快照、注入失败回滚、文件占用回滚、只恢复画面、另存、批量导入重试、不覆盖、空 designs、分层工程编辑器、完整/轻量备份换机、旧工程带快照换机、同秒快照 |
 | **test_dnfmodel_media** | 22 | 新 | 收费确认（ComfyUI、command、配音命令：未确认 0 请求 0 子进程）、`budget.paid=none` 优先、上限、三种 `video import`、无 FFmpeg 体检、输出扩展名、音效路径、模块状态 |
 | **test_dnfmodel_package** | 14 | 新 | 运行时导入闭包、附加外观读取失败仍能审人物、空工程 verify 退出 4、首次 JSON 干净、skills add 后回退、备份上限、发行清单探针、打包安装后导出→重启→切武器→提问题→再导出 |
 
@@ -43,7 +43,7 @@ python -X utf8 -m unittest discover -s tests -v     Ran 135 tests in 264.6s — 
 | 系统 | Windows 11 Pro 10.0.26300 x64 |
 | Node / npm | v24.18.1 / 12.0.2 |
 | Python | 开发环境 3.12.10（`.venv`：Pillow 13.0.0、NumPy 2.5.5、SciPy 1.18.1、PyAV 19.1.0）；托管安装测试得到 3.12.13 |
-| DNF 客户端 | `C:\WeGameApps\地下城与勇士：创新世纪`（路径含中文和全角冒号） |
+| DNF 客户端 | 装在默认位置（路径含中文和全角冒号） |
 | 其他 | ffmpeg（WinGet，含 libvorbis）；RAD Video Tools（本机，未随包） |
 | Agent | Codex CLI 0.130.0（本机，无法读取用户配置，见下）与 `npx @openai/codex@0.178.0`；Claude Code（本机 `claude`） |
 
@@ -64,24 +64,24 @@ Ran 62 tests in 72.9s — FAILED (failures=1, skipped=1)
 
 `test_dnfmodel.py` 覆盖：访谈（不重复问已知答案、每次 ≤2 题、“你决定”用推荐值、没选配音就不问配音）、职业推荐和共用说明、估算区分付费服务、快照/恢复（问题单保留、自动 before_restore）、另存、备份 zip、导入不覆盖、按角色名找工程、迁移空跑不写文件、视觉设定同步、音频本地导入→处理（44.1 kHz 单声道 Vorbis、去静音）→打包回读、付费服务需要 `--confirm-paid` 且未确认前不发请求、密钥不出现在任何输出和文件里（用本机 mock HTTP 服务器）、缺密钥时给终端指引、mock 标注、视频无模型时出分镜提示词、mock 视频抠像和规格（19 帧 470×668 15 fps、背景透明）、缺编码器时停在“等待编码器”、ComfyUI 拒绝非本机地址、doctor 只在选了音频时检查 ElevenLabs、工作区结构、Skill 与源码一致、SKILL.md 链接有效、包内无私有文件、启动器安装/升级/回退/卸载（伪造用户目录）、拒绝覆盖别的同名 Skill。
 
-`test_dnfmodel_game.py` 覆盖：在中文临时工作区为女格斗家（136 帧）和女枪手（143 帧）建工程、写小样占位帧、握点检查无 flagged；启动工作台，通过 API 提交问题单，新进程 `resume` 读出问题（帧号从 1、序号从 0），快照、`issue-fix`；女枪手全部占位帧导出（NPK 解码与成品逐像素一致、GIF、清单）；从开发仓库导入松本乱菊工程到临时工作区，`grip-check --weapon=all` 和 `build` 通过，仓库原文件不变。
+`test_dnfmodel_game.py` 覆盖：在中文临时工作区为女格斗家（136 帧）和女枪手（143 帧）建工程、写小样占位帧、握点检查无 flagged；启动工作台，通过 API 提交问题单，新进程 `resume` 读出问题（帧号从 1、序号从 0），快照、`issue-fix`；女枪手全部占位帧导出（NPK 解码与成品逐像素一致、GIF、清单）；从开发仓库导入一个女鬼剑旧工程到临时工作区，`grip-check --weapon=all` 和 `build` 通过，仓库原文件不变。
 
 ## 验收场景
 
 | # | 场景 | 结果 | 证据 |
 |---|---|---|---|
 | A | 全新安装 → Codex 开口 | 通过 | 伪造用户目录 `干净 用户`：`npx -y --package dnfmodel-0.1.0.tgz dnfmodel setup --agent all`，Skill 装到 `.agents/skills` 和 `.claude/skills`，pip 装好依赖，doctor 全绿。Codex 0.178.0 `$dnfmodel 我要做一个角色补丁`：读 SKILL.md 和 5 个 references，运行启动器，回答“已找到客户端……先告诉我两件事”，给推荐并说明共用职业影响 |
-| A' | 自然语言触发 | 通过 | Codex：“我想把火影里的纲手做成 DNF 女格斗家的外观补丁……”→“我会优先使用项目自带的 dnfmodel 技能” |
+| A' | 自然语言触发 | 通过 | Codex：“我想把<角色名>做成 DNF 女格斗家的外观补丁……”→“我会优先使用项目自带的 dnfmodel 技能” |
 | A'' | Claude Code `/dnfmodel` | 通过 | `claude -p "/dnfmodel 我要做一个角色补丁"`：6 轮，跑环境检查，问角色和参考图（A/B/C 选项 + 推荐），如实说明本会话没有免费出图能力 |
-| A''' | Skills CLI 安装 | 通过 | `npx -y skills add D:/dnfmodel --skill dnfmodel -g -a codex -y`（伪造用户目录 `技能 用户`）→ 复制含 runtime 的完整目录；首次 doctor 自动建环境 |
+| A''' | Skills CLI 安装 | 通过 | `npx -y skills add <本地仓库> --skill dnfmodel -g -a codex -y`（伪造用户目录 `技能 用户`）→ 复制含 runtime 的完整目录；首次 doctor 自动建环境 |
 | A'''' | 无 Python | 通过 | `DNFMODEL_MANAGED_PYTHON=1`：下载 uv 0.12.0 并校验 → `uv python install 3.12`（3.12.13）→ venv → 依赖 → doctor 通过 |
-| B | 参考图 + 职业 → 小样工作台 | 通过（占位帧） | `new tsunade --role 女格斗家` 8 秒建好；小样参考 clean/gear/guide；`workbench --verify`：“5 组动作可看，带装备对照 正常” |
+| B | 参考图 + 职业 → 小样工作台 | 通过（占位帧） | `new my_role --role 女格斗家` 8 秒建好；小样参考 clean/gear/guide；`workbench --verify`：“5 组动作可看，带装备对照 正常” |
 | C | 游戏路径 | 通过 | 自动找到客户端；`game --set` 无效路径拒绝（退出码 2），有效路径保存到工作区 `.local/dnf.json`；`DNF_IMAGEPACKS2` 无效时 doctor 退出码 2 并给 WeGame 指引 |
 | D | 不用付费 API | 通过 | 访谈、建工程、小样、握点、工作台、导出全程没有外部请求（除首次安装 PyPI） |
 | E | 要配音但没 ElevenLabs | 通过 | 缺密钥时提示 `dnfmodel secret set elevenlabs`；本地文件导入→处理→打包回读一致；mock 生成→处理（libvorbis，响度 -13.5 dB 对原版 -13.6 dB）→打包 |
 | F | 非预设视频模型 | 通过（mock） | 命令模板/ComfyUI 通道可配置；mock 切入 48 帧→按提示 `--frames 29`→V2 IMG 打包，回读 29 帧像素一致；mock Buff 19 帧用本机 RAD 编码，解码回读 alpha 误差 0.0 |
 | G | 标问题、关闭、续作 | 通过 | 见 game 测试 2 |
-| H | 旧工程 | 通过 | 松本乱菊导入临时工作区，246/246 帧，握点和打包通过；开发仓库里 8 个历史工程 `projects`/`status`/`resume` 正常读出 |
+| H | 旧工程 | 通过 | 一个女鬼剑旧工程导入临时工作区，246/246 帧，握点和打包通过；开发仓库里 8 个历史工程 `projects`/`status`/`resume` 正常读出 |
 | I | 两种骨架 | 通过 | 女格斗家 136、女枪手 143、女鬼剑 246（Skill 安装副本建工程） |
 | J | npm pack 隔离 | 通过 | 见下节 |
 | K | 升级/卸载保留工程 | 通过 | 启动器测试：0.0.9→0.1.0 升级有备份，rollback 回 0.0.9，uninstall 后工作区工程仍在 |

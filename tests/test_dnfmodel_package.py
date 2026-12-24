@@ -357,18 +357,18 @@ class LauncherPackageTests(unittest.TestCase):
 class PackageListTests(unittest.TestCase):
     @unittest.skipUnless(GIT, "Git not installed (dependency missing, not a failure)")
     def test_hand_written_list_matches_git(self):
-        inside = subprocess.run([GIT, "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
+        inside = subprocess.run([GIT, "rev-parse", "--is-inside-work-tree"], env=os.environ.copy(), cwd=ROOT, capture_output=True, text=True)
         if inside.returncode or inside.stdout.strip() != "true":
             self.skipTest("not a git checkout")
-        r = subprocess.run([GIT, "ls-files", "skills/dnfmodel"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run([GIT, "ls-files", "-z", "skills/dnfmodel"], env=os.environ.copy(), cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
         generated = set(builder.planned())
-        tracked = [p[len("skills/dnfmodel/"):] for p in r.stdout.split()]
+        tracked = [p[len("skills/dnfmodel/"):] for p in r.stdout.split("\0") if p]
         for rel in tracked:
             self.assertTrue(rel in generated or builder.hand_written(rel), f"{rel} is tracked but not expected in the package")
-        expected = set(builder.package_files())
-        for rel in tracked:
-            self.assertIn(f"skills/dnfmodel/{rel}", expected)
+        expected = {n.removeprefix("skills/dnfmodel/") for n in builder.package_files() if n.startswith("skills/dnfmodel/")}
+        self.assertEqual(sorted(expected - set(tracked)), [], "in the package, but not in git: npx skills add would not have it")
+        self.assertEqual(sorted(set(tracked) - expected), [], "in git, but not in the package")
 
     def test_clean_tree_packs_exactly_the_expected_files(self):
         r = npm("pack", "--dry-run", "--json", cwd=ROOT, env=PACK_ENV)
@@ -396,6 +396,7 @@ class PackageListTests(unittest.TestCase):
         (repo / "skills/dnfmodel/references").mkdir(parents=True, exist_ok=True)
         for doc in (SKILL / "references").glob("*.md"):
             shutil.copy2(doc, repo / "skills/dnfmodel/references" / doc.name)
+        shutil.copytree(SKILL / "h3", repo / "skills/dnfmodel/h3", ignore=shutil.ignore_patterns("__pycache__", *builder.H3_PLAYER))
         r = subprocess.run([sys.executable, "-X", "utf8", str(repo / "scripts/build_dnfmodel_skill.py")], capture_output=True,
                            text=True, encoding="utf-8", timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -440,15 +441,23 @@ class PackageListTests(unittest.TestCase):
                 "references/notes.npk": "fake",
                 "runtime/scripts/dnf.json": '{"path": "fake"}',
                 "runtime/extra_helper.py": "print('not generated')\n",
+                "h3/配置.json": "{}",
+                "h3/引擎/额外/视频.py": "",
+                "h3/引擎/模型.safetensors.part": "",
+                "h3/手册/99_笔记.md": "放在 E:/games/dnf 里\n",
+                "references/note.md": "问 someone@example.com\n",
             }
             out = base / "out"
             out.mkdir()
             for rel, text in canaries.items():
+                (skill / rel).parent.mkdir(exist_ok=True)
                 (skill / rel).write_text(text, "utf-8")
-                r = npm("pack", "--json", "--pack-destination", str(out), cwd=repo, env=env)
-                self.assertNotEqual(r.returncode, 0, f"{rel} was packed:\n{r.stdout[-2000:]}")
-                self.assertIn(rel, r.stderr)
-                self.assertFalse(list(out.glob("*.tgz")), rel)
+            r = npm("pack", "--json", "--pack-destination", str(out), cwd=repo, env=env)
+            self.assertNotEqual(r.returncode, 0, r.stdout[-2000:])
+            for rel in canaries:
+                self.assertIn(rel, r.stderr, "each one is refused, and named")
+            self.assertFalse(list(out.glob("*.tgz")))
+            for rel in canaries:
                 (skill / rel).unlink()
             # Without prepack, the tightened "files" list alone keeps stray files at the skill root out of the package.
             for rel in ("qa-local-settings.json", "qa-not-for-release.npk"):

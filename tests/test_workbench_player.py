@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 import urllib.error
 import urllib.parse
@@ -139,7 +140,14 @@ class ServerCase(unittest.TestCase):
         cls.proc.wait(10)
         cls.proc.stdout.close()
         cls.proc.stderr.close()
-        cls.temp.cleanup()
+        for left in range(50, -1, -1):  # a venv's python.exe is a launcher: the real server ends, and lets go of its folder, a moment later
+            try:
+                cls.temp.cleanup()
+                break
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(.1)
 
     def get(self, path):
         with urllib.request.urlopen(self.url + path, timeout=60) as r:

@@ -1,0 +1,7 @@
+模型 MiniMax H3 的许可要点（MiniMax H3 Community License，以全文为准）
+  全文：https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE
+  1. 美国、欧盟、英国、韩国不在授权范围：不能在这些地方用模型，做出来的内容也不能在这些地方使用或分发。
+  2. 做出来的内容公开发布时，要清楚说明是 AI 生成的。
+  3. 不得侵犯别人的知识产权，不得用于伤害他人等用途（许可附件 A）。
+  4. 模型和做出来的内容都不能拿去改进别的 AI 模型。
+  5. 用在商业产品里，界面上要醒目标注 “MiniMax H3”；产品年收入超过 2000 万美元，要先向 MiniMax 申请授权。
