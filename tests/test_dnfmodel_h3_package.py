@@ -209,6 +209,8 @@ class Installs(unittest.TestCase):
         r = subprocess.run([*git, "clone", "-q", str(source), str(clone)], env=os.environ.copy(), cwd=self.base, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(contents(clone / "skills/dnfmodel/h3"), self.expected)
+        for name in builder.ROOT_FILES:
+            self.assertEqual((clone / name).read_bytes(), (self.repo / name).read_bytes().replace(b"\r\n", b"\n"), name)
 
     def test_backup_rollback_and_uninstall_carry_the_program(self):
         env, state, codex, _ = self.profile()
