@@ -3,7 +3,7 @@
  "note": "Checked numbers of the original, no pixels: used by dnfmodel classdb to tell whether this machine's client still measures the same. Coordinates: 500x500 world, x right, y down; face/torso = box centre (exclusive max) of the face layer and the upper coat layer, shoe_bottom = lowest shoe-layer row; sides = shoe bottoms by screen side (idle frames only).",
  "fighter": {
   "frames": 136,
-  "source": "赤燕验收证据 fighter-motion-evidence.json（本机 136 槽客户端，工作台帧 1–25）",
+  "source": "女格斗家样例验收证据 fighter-motion-evidence.json（本机 136 槽客户端，工作台帧 1–25）",
   "rows": [
    {
     "slot": 0,

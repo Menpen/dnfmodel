@@ -51,6 +51,19 @@ __pycache__/
 # Skill assets that are part of the tool, not output
 !.claude/skills/**/assets/*.png
 
+# What using the new-workflow program leaves in its own folder when the player's data is not kept elsewhere (XGY_HOME)
+/skills/dnfmodel/h3/配置.json
+/skills/dnfmodel/h3/进度.md
+/skills/dnfmodel/h3/将上传文件清单.txt
+/skills/dnfmodel/h3/工作区/
+/skills/dnfmodel/h3/运行环境/
+/skills/dnfmodel/h3/角色/
+
+# Models and unfinished downloads
+*.safetensors
+*.gguf
+*.part
+
 # Runtime logs and crash dumps (workbench issue records use .jsonl)
 *.log
 *.stackdump

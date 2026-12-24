@@ -30,7 +30,7 @@ dnfmodel decisions <ID> --ack 3 --note "已记录四组确认和继续全套的�
 |---|---|
 | 满意，继续全套 | `dnfmodel pilot <ID> approve --note "玩家在工作台点了满意，继续全套"`，再用 `dnfmodel brief set <ID> scope.after_pilot=full` 登记继续全套的决定 |
 | 这里需要修改 | 读同时提交的问题单（`dnfmodel issues <ID>`，含位置、帧、装备和复现链接），按下文修 |
-| 换一种风格 | 不要继续全套。按附言或问一句，改视觉设定后重画小样 |
+| 换一种风格 | 不要继续全套。按附言或问一句，改定妆清单，`dnfmodel style draw <ID> --more` 再抽一组给玩家挑，然后重画小样 |
 | 满意，导出补丁 | 查握点和待复核项，再 `dnfmodel export`（见 [export.md](export.md)）；不安装、不上传 |
 | 这次可以了 / 继续调整 | 问题单已经由玩家标为通过或退回；继续调整就按附言再改 |
 | 还是上一个好 | 恢复修改前的画面：`dnfmodel repair undo` 或从快照恢复这一帧，不动其他帧 |

@@ -666,12 +666,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
+            self.close_connection = True
             return self._json(dict(error="bad content length"), 400)
         if length < 0 or length > LIMIT:
+            self.close_connection = True  # the body stays unread; it must not be taken for the next request
             return self._json(dict(error="too large"), 413)
         # A page on another site cannot post here: browsers send Origin on cross-site POSTs.
         origin = self.headers.get("Origin")
         if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
+            self.rfile.read(length)  # within the limit; left unread it would be taken for the next request
             return self._json(dict(error="cross-site request refused"), 403)
         try:
             payload = json.loads(_body_text(self.rfile.read(length)))

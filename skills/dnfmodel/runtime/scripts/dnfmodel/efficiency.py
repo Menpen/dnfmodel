@@ -33,11 +33,11 @@ CROSS_TOP = 4           # TRIAL: per frame, at most this many frames of other ac
 SHARE_KINDS = ("identical", "shifted", "near")
 KIND_TEXT = {"identical": "完全相同", "shifted": "同一张图整体平移", "near": "近似（差异很小）", "local": "仅局部变化",
              "different": "明显不同"}
-# Sheet capacity and repair images measured on the 赤燕 acceptance run (scratchpad chiyan_ws, 2026-12-18, one run, female
+# Sheet capacity and repair images measured on the sample acceptance run (2026-12-18, one run, female
 # fighter 136 frames): 13 full-set sheets of 8-12 frames (median 9) after a 12-frame pilot sheet; 16 distinct generated
 # sheets for 136 frames, 2 of them small repair sheets (idlefix 4 frames, return19 1 frame). Used only when the workspace has
 # no sheet records of its own.
-CHIYAN = dict(source="赤燕验收记录（2026-12-18，女格斗家 136 帧，一次运行）", per_sheet=[8, 12], median=9, sheets=16,
+FIGHTER_SAMPLE = dict(source="女格斗家样例验收记录（2026-12-18，女格斗家 136 帧，一次运行）", per_sheet=[8, 12], median=9, sheets=16,
               main_sheets=14, repair_sheets=2, frames=136, reimports=6)
 DEFAULT_CAP = (8, 12)
 STORE_MIN = 256 * 1024  # store-audit default: files from 256 KB
@@ -379,7 +379,7 @@ def dupes_text(r):
 
 
 def calibration():
-    """Frames per sheet and repair sheets measured from this workspace's sheet records, else the 赤燕 acceptance numbers."""
+    """Frames per sheet and repair sheets measured from this workspace's sheet records, else the sample acceptance numbers."""
     per, images, reimports, repair = [], 0, 0, 0
     for batch in sorted(env.DESIGN.glob("*/sheets/*/batch.json")):
         try:
@@ -400,7 +400,7 @@ def calibration():
         else:
             per.append(n)
     if len(per) < 3:
-        return dict(CHIYAN, measured=False)
+        return dict(FIGHTER_SAMPLE, measured=False)
     per.sort()
     return dict(source=f"本工作区的动作表记录（{len(per)} 张主表）", per_sheet=[per[0], per[-1]], median=per[len(per) // 2],
                 sheets=images, main_sheets=len(per), repair_sheets=repair, reimports=reimports, measured=True)

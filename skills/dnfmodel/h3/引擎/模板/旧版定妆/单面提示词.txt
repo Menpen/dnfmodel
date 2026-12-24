@@ -1,0 +1,19 @@
+Use your built-in image generation tool exactly ONCE, then save the result as @OUT@ in the current directory. Do not draw it with code and do not post-process it. Canvas size 1024x1536 (portrait).
+
+Attached, in order: @ATTACH@
+
+Prompt for the image tool:
+"@TASK@
+HARD RULES (most important, check them before finishing):
+1. This is real 1x game pixel art shown enlarged @Z@ times. The picture is a @W@ x @H@ board of big squares; every square is @Z@x@Z@ screen pixels and holds ONE flat colour. The thinnest line, the smallest dot, one eye pixel = one whole @Z@-pixel square. Never draw anything finer than a square, never shift squares by half a step, no blur, no gradient, no anti-aliasing.
+2. The figure is about @TALL@ squares tall. @HANDS@
+3. Few big shapes: every material is 3 to 5 flat tones, each tone a connected band 2 to 5 squares wide, neighbours one tone apart. No lone squares scattered inside hair or cloth.
+CHARACTER: @WHO@, fully clothed, standing calmly, empty hands. @VIEW@
+KEEP READABLE, nothing else: @POINTS@.@CHANGE@
+TRIM: only one, @TRIM@, one square wide and unbroken. QUIET AREAS: @QUIET@. SOLID DARK: @DARK@.
+HAIR: 5 to 7 tones, vertical connected locks 1 to 3 squares wide, @HAIR@; brightest towards the face side of the crown, darkest at the back of the head; tips end in one square; no speckles.
+@FACE@
+COLOURS (light to dark, use only these ramps): @RAMPS@. Shadows lean to blue-violet, never plain grey.
+@TONE@
+THIS VERSION: @DIR@
+Background plain flat grey RGB 128,128,128, no weapon, no text, no ground shadow, no effects."

@@ -1,0 +1,29 @@
+{
+ "核对日期": "2026-12-24",
+ "说明": "装新工艺要下的东西。每一项都有几个来源，排在前面的先用，大文件会先测速再挑；不管从哪下，最后都核对这里和 依赖清单.json 里的 SHA256。来源都在核对日期实际请求过。没用清华、中科大的 PyPI 镜像：脚本去下文件会被拒绝（403）。",
+ "ComfyUI": {
+  "版本": "0.42.1", "提交": "63be2f9b82ad0dac88a7ceaa28a9cf3154125a18", "字节": 13499302, "占用": 80000000, "许可": "GPL-3.0",
+  "压缩包": ["https://github.com/Comfy-Org/ComfyUI/archive/{提交}.zip", "https://gh-proxy.com/https://github.com/Comfy-Org/ComfyUI/archive/{提交}.zip", "https://ghproxy.net/https://github.com/Comfy-Org/ComfyUI/archive/{提交}.zip"],
+  "清单": "https://data.jsdelivr.com/v1/packages/gh/Comfy-Org/ComfyUI@{提交}",
+  "逐个文件": ["https://fastly.jsdelivr.net/gh/Comfy-Org/ComfyUI@{提交}/", "https://cdn.jsdelivr.net/gh/Comfy-Org/ComfyUI@{提交}/"],
+  "文件数": 1302, "清单SHA256": "da142c13aeb83331d83240784a3439a8d9f2ff8c66722db6c92c2fdecce66ddf",
+  "清单算法": "GitHub 现打的压缩包字节会变，所以核对解压后的文件：每个文件一行“SHA256 两个空格 相对路径”，按路径排序，合起来再算 SHA256。"
+ },
+ "Python": {
+  "版本": "3.13.12", "文件": "cpython-3.13.12+20260325-x86_64-pc-windows-msvc-install_only_stripped.tar.gz", "字节": 21724944, "占用": 62000000, "SHA256": "34bb9427d022c2810387e1376c6e184d3f3fdd0984b28519ac58295b0ba1adde", "许可": "PSF-2.0",
+  "来源": ["https://registry.npmmirror.com/-/binary/python-build-standalone/20260325/", "https://releases.astral.sh/github/python-build-standalone/releases/download/20260325/", "https://github.com/astral-sh/python-build-standalone/releases/download/20260325/", "https://cdn.npmmirror.com/binaries/python-build-standalone/20260325/"]
+ },
+ "PyPI": {"来源": ["https://mirrors.aliyun.com/pypi/", "https://mirrors.cloud.tencent.com/pypi/", "https://repo.huaweicloud.com/repository/pypi/", "https://files.pythonhosted.org/"]},
+ "PyTorch": {"来源": ["https://mirrors.aliyun.com/pytorch-wheels/cu130/", "https://download-r2.pytorch.org/whl/cu130/", "https://mirror.nju.edu.cn/pytorch/whl/cu130/", "https://mirror.sjtu.edu.cn/pytorch-wheels/cu130/", "https://download.pytorch.org/whl/cu130/"]},
+ "依赖占用": {"画图用的小件": 325000000, "其余": 3260000000},
+ "模型": {
+  "名字": "MiniMax H3", "许可": "MiniMax H3 Community License",
+  "来源": ["https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/master/", "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/b697c7d61dc6289af15ce2690dcd4cd58366d2f0/", "https://hf-mirror.com/Comfy-Org/MiniMax-H3/resolve/b697c7d61dc6289af15ce2690dcd4cd58366d2f0/"],
+  "文件": [
+   {"位置": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "字节": 15687142551, "SHA256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6", "用途": "读提示词和参考图"},
+   {"位置": "diffusion_models/minimax_h3_ref2va_pruned_w6a8.safetensors", "字节": 15983746636, "SHA256": "ece96bbbce76670ec782de84acc888fd9d9b210bd2ab97c1957b39896734f9f1", "用途": "动作模型"},
+   {"位置": "vae/minimax_h3_video_vae_int8_convrot.safetensors", "字节": 2811065184, "SHA256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e", "用途": "画面编码解码"}
+  ],
+  "没用到": "同一个仓库里的其他文件（音频、放大）都不需要"
+ }
+}

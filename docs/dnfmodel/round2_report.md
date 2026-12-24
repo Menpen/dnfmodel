@@ -8,7 +8,7 @@
 
 | 验收问题 | 复现 | 原因 | 修复 | 回归测试 |
 |---|---|---|---|---|
-| 出包后工作台打不开（P0） | 复现：发行包里没有 `survey_gunner_effects`，有 NPK 时 worker 抛 `ModuleNotFoundError`，主服务器 `RemoteDisconnected` | 生成清单是手写白名单，延迟导入没人检查 | IMG 读取函数提到新模块 `scripts/dnf_img.py`（旧脚本照常可用）；`build_dnfmodel_skill.py` 每次生成和 `--check` 都做导入闭包检查（AST，含相对导入和 `import_module("…")`），漏打包就构建失败；只允许 `kit/video.py` 里三个开发专用导入，且必须包在 `try/except ModuleNotFoundError` 里给中文提示。附加外观读不出来时跳过并给中文原因，人物审核照常；worker 其他异常返回 500 JSON，页面显示原因而不是一直“读取中” | `test_dnfmodel_package`：`RuntimeClosureTests`（4 项）、`WorkerDegradationTests`、`PackagedProject`（真实 npm pack → 假用户安装 → 删除解包目录 → 导入乱菊完整工程 → export 10189 条目 → 杀服务器进程树 → 冷启动 `--verify` ready 90 项 → 切三把武器 → 提问题 → 再导出） |
+| 出包后工作台打不开（P0） | 复现：发行包里没有 `survey_gunner_effects`，有 NPK 时 worker 抛 `ModuleNotFoundError`，主服务器 `RemoteDisconnected` | 生成清单是手写白名单，延迟导入没人检查 | IMG 读取函数提到新模块 `scripts/dnf_img.py`（旧脚本照常可用）；`build_dnfmodel_skill.py` 每次生成和 `--check` 都做导入闭包检查（AST，含相对导入和 `import_module("…")`），漏打包就构建失败；只允许 `kit/video.py` 里三个开发专用导入，且必须包在 `try/except ModuleNotFoundError` 里给中文提示。附加外观读不出来时跳过并给中文原因，人物审核照常；worker 其他异常返回 500 JSON，页面显示原因而不是一直“读取中” | `test_dnfmodel_package`：`RuntimeClosureTests`（4 项）、`WorkerDegradationTests`、`PackagedProject`（真实 npm pack → 假用户安装 → 删除解包目录 → 导入一个女鬼剑完整旧工程 → export 10189 条目 → 杀服务器进程树 → 冷启动 `--verify` ready 90 项 → 切三把武器 → 提问题 → 再导出） |
 | 空工程 `--verify` 也算成功 | 复现：units=0 仍退出 0 | 只查服务能否访问 | 结果分 `reachable` 和 `ready`，不可审时退出 4 并说明原因 | `VerifyTests` |
 | 收费 ComfyUI 绕过确认（P0） | 复现：`--paid` 的 ComfyUI 不加 `--confirm-paid` 也进到 `_run_comfyui` | 确认写在 command 分支里 | 所有可能收费的调用在适配器之前统一过 `secrets.require_paid_ok()`：没确认就拒绝；需求里“不用付费服务”时连 `--confirm-paid` 也拒绝；有上限时按记录累计 | `test_dnfmodel_media`：ComfyUI 与 command 各自在未确认时 0 个请求、0 个子进程；确认后只执行所选任务；`budget.paid=none` 优先 |
 | 恢复后新笔迹还在（P0） | 复现：快照后第 10 帧加红像素，restore 后仍是 `[255,70,100,255]`，`frame_edits/0009.json` 还在 | 只把快照里的文件拷回，之后新增的文件留着，图层不在快照里 | 按“受管理的文件集合”精确恢复（设计目录、成品帧、图层、逐帧编辑、可选原图）：改过的放回，之后新增的删掉；先存 `before_restore`，分阶段暂存后逐个替换，任何一步失败全部放回。问题单、审核记录、历史、玩家确认（`production.json`）和动作表原图不回退 | `test_dnfmodel_history`（14 项）：新进程用工作台 `FrameEditor` 比对合成图；分层工程；零帧快照；注入第 4 次替换失败回滚；文件被占用回滚；只恢复画面；另存的分层工程。`test_dnfmodel_flow`：恢复画面但保留动作表原图和玩家确认 |
@@ -33,8 +33,8 @@
 | command 配音输出无扩展名；不存在的音效路径也能打包 | 输出加 `.wav`；打包前核对路径在本机音效目录里，自定义路径要 `--custom-path` | 媒体测试 |
 | Buff 等编码报完成、已打包插图显示未开始 | 状态由 `audio.module_status()` / `video.module_status()` 按真实产物判断（已编码 .bk2、仍存在的 NPK）；等编码器时为“受阻” | 媒体测试 |
 | 批量导入遇到空 designs 中断、重试撞 WinError 183 | 写之前先逐个预检；只有登记没有文件的工程跳过并说明；已存在的文件夹只有和来源完全相同时才接着补完；每个工程导入后就保存注册表 | `test_batch_import_skips_registry_only_and_retries` 等 |
-| Doro 分层工程导入后编辑器缺图层 | 导入带上 `layers/`、`parts/`、`frame_edit.json` 指向的文件夹和旧备份 | 用真实 doro_snowman 读出 5 层 |
-| 换机丢快照、握点检查缺合成图 | `backup` 默认完整（快照、原图、成品、逐文件哈希），`--light` 是轻量导出；导入后找得到客户端就自动重建原版合成帧，找不到给出下一步命令 | 真实乱菊：完整备份 → 新工作区导入 → 246 帧重建、快照可恢复、grip-check 246/246 |
+| 分层工程导入后编辑器缺图层 | 导入带上 `layers/`、`parts/`、`frame_edit.json` 指向的文件夹和旧备份 | 用一个真实的分层工程读出 5 层 |
+| 换机丢快照、握点检查缺合成图 | `backup` 默认完整（快照、原图、成品、逐文件哈希），`--light` 是轻量导出；导入后找得到客户端就自动重建原版合成帧，找不到给出下一步命令 | 真实的女鬼剑工程：完整备份 → 新工作区导入 → 246 帧重建、快照可恢复、grip-check 246/246 |
 | 同一秒的快照顺序乱、不能按标签恢复 | 记录纳秒时间；按名字 → 标签 → 部分名字匹配 | `test_same_second_snapshots_and_label` |
 | `test_bootstrap` 一项一直失败 | 不是启动器的问题：测试用裸文件名调用 cmd，而 Agent 的终端设置了 `NoDefaultCurrentDirectoryInExePath=1`，cmd 根本不在当前目录找。用 `.\` 调用后，空 PATH 返回 3、坏 uv 报 SHA-256 不符，与期望一致 | 测试改为显式路径 |
 

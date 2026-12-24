@@ -1,5 +1,7 @@
 # 质量检查：程序量、Agent 看、玩家定
 
+这一页的命令用于旧工艺的工程。新工艺用 `dnfmodel h3 查帧`、`看`、`审图`、`握点`，见 [video-craft.md](video-craft.md)；“谁负责看什么”两边一样。
+
 先按[全动作连播与返修前后核对](continuity.md)确定计划，修改后须复核完整素材序列、分组循环、角色身份与色盘。审核台使用「全动作连播」。
 
 每组动作有四级状态，分开记录，各自绑定帧的内容（`dnfmodel stage <ID>` 查看）：
@@ -21,6 +23,7 @@
 |---|---|---|
 | `dnfmodel sheet check <ID> [--slots ...]` | 身高差、脚底高低、杂点、被裁切、握点没核对 | 每帧一行的检查图，必须亲自看 |
 | `dnfmodel patch <ID> grip-check`（导出前 `--weapon=all`；玩家点名的帧加 `--frames=19,20`） | 握点附近人物像素和装备像素的接触 | `flagged` 待看、`manual` 特殊帧、`missing` 缺帧。图名 `f019_file0018_<装备>.png`：玩家说的第 19 帧，文件 `native_frames/0018.png`。没告警的帧默认不出图，`--frames` 为每件装备各画一张到 `look/`。见 [weapon-grip.md](weapon-grip.md) |
+| `dnfmodel front-check <ID>`（第一次导出前、改过持械动作后） | 全部帧 × 全部武器：原版被身体挡住的武器有没有露到身前 | 超过 29 格的出对照图，看图定。见 [export.md](export.md#武器该挡没挡) |
 | `dnfmodel motion <ID> [--clip 动作]` | 按职业原版量：脚（`feet_planted`、`support`、`heel_lift` 抬跟被锁死、两脚被拉平）；头和躯干节奏（`head_rhythm`、`torso_rhythm`，既查漂也查僵）；走跑（`half_cycles`、`arm_swing`、`far_arm` 远手丢失、`feet_alternate`、`support_side`、`torso_lean`）；跳跃（`jump_phases`、`jump_order`）；单帧（`jumps`、`flash` 闪跳、`region_jump` 局部突变、`hold` 定格在抖、`order` 某格像另一格）；完整（`integrity` 断开、被格子裁切）；人物一致性（`palette`、`colors`、`face`、`height`，跨组 `identity`、跨批 `batch_drift`，都和已确认的小样比）；循环接缝（`seam`）；整组平移（`absolute`） | 每条发现有预期、实际、置信度、优先级（high/normal/low）、建议和对应拼图；分“问题”和“线索”。顺拐（`same_side`）和肩肘腕连贯（`arm_chain`）要手部点，没有就列为“要 Agent 看图” |
 | `dnfmodel motion <ID> --original` | 原版每组动作的特点（不需要画稿） | 动手画之前看 |
 | `dnfmodel boards <ID> --clip 动作 --kind faces,feet,hands,tracks,seam,near,diff [--weapon 装备\|all]` | 不判断，只把一组动作拼成一张图：全组的脸、脚底线、每只手放大、头/躯干/脚轨迹、循环接缝、问题帧和相邻帧、修改前后；`--weapon` 让双手图叠上工作台的那件装备（all 每件一张），每帧都画 | 给你看图用，每张图附一份要看什么的清单 |
@@ -72,7 +75,7 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 
 - `motion` 的“缺数据”、`grip-check` 的 `manual`、握点 `unknown`、手的 `unverified`，都是**还没检查**，不能当通过，也不能对玩家说“检查通过”。
 - 原版这一帧本来不握东西（登记为 `none`，见 [actions/hands.md](actions/hands.md)）时握持算“不适用”，不需要也不能 `--grip-ok`；但人物完整、手形和动作仍要你看一眼再 `stage --agent-ok`。“不适用”和“未知”“被挡住”“抛出武器”是不同的记录，不要混用，也不要为了解锁编一个假握点。还没登记的帧（`stage` 会说“没有握点记录”）先用 `sheet targets <ID> --none <帧>`、`--set` 或 `--detect` 登记，再看；原版武器还在、只是手里没拿（抛出、脱手）的帧仍要逐帧 `sheet check --grip-ok --note "看到了什么"`。
-- “0 告警”不等于对：赤燕全套 1,088 次组合 0 告警，但 99 帧有两只手要人看，导出后切东方棍还发现第 19 帧手偏高（赤燕验收报告）。
+- “0 告警”不等于对：女格斗家样例全套 1,088 次组合 0 告警，但 99 帧有两只手要人看，导出后切东方棍还发现第 19 帧手偏高（女格斗家样例验收报告）。
 - 数值全过也可能被退回：龙娘 v05 25 项检查全过，仍有 6 条被玩家退回（历史记录 action_repairs_2026-11-10）。
 - 打包回读一致、稳定区像素不变，都不代表动作对：Gemini 猫娘玩家叠上武器后撤回了走路、受击的通过（历史记录 gemini_fighter_v01、历史记录 gemini_neutral_pilot_2026-11-13）。
 - `status` 里的一行汇总（如“武器贴合：已完成”）不能代替逐帧看：它看的是最新报告有没有告警，不代表每只手都有人看过。以 `stage` 的“Agent 复核”和你自己的 `--grip-ok` 记录为准。
@@ -82,7 +85,7 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 
 - 帧一改，这一组的程序检查、Agent 复核、玩家确认都自动作废（只影响这一组，别的组照旧有效）。`stage` 会显示“要再看”。
 - 恢复快照后，`stage` 会说哪些组受影响；恢复回某次检查时的同样像素，那次记录重新算数。
-- **导入、重画后、导出前，按完整动作组重查，包括本批以外的相邻帧。** 修一帧要连同前后姿势回放，并确认原问题以外的身体区域没有意外变化，而不只是确认其余帧没变（赤燕验收交接文档）。
+- **导入、重画后、导出前，按完整动作组重查，包括本批以外的相邻帧。** 修一帧要连同前后姿势回放，并确认原问题以外的身体区域没有意外变化，而不只是确认其余帧没变（女格斗家样例验收交接文档）。
 - 规则版本、装备或分段变了，检查也要重跑。
 - 页面显示和画稿不一致时（改了没变化、原版新版一起抖），先排除工作台缓存和帧框问题，再判断画面（历史记录 gemini_fighter_v05、kit/acceptance.md）。
 
@@ -93,4 +96,4 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 | 交小样 | `sheet check` 看过；`grip-check` 跑过，每个握点帧每只手 `--grip-ok` 或修好；`motion` 的问题都看过；`workbench --verify` 返回 `ready=true` |
 | 常用动作交玩家 | 同上，每组 `stage --agent-ok`；走路、跑步空手慢放看过远手；跳跃分阶段看过 |
 | 全套交玩家 | `stage` 里每组至少到“Agent 复核”；`grip-check --weapon=all` 跑过，外形差别大的装备切换看过常用动作和停留帧 |
-| 导出 | `missing` 为空；有“已修待复核”的问题写进说明；告诉玩家哪些还没人看过 |
+| 导出 | `front-check` 跑过，列出来的都看过图；`missing` 为空；有“已修待复核”的问题写进说明；告诉玩家哪些还没人看过 |

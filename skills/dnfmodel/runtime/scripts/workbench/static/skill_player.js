@@ -90,7 +90,7 @@
       const timeline = track.animation.timeline;
       // Only expose declared frame boundaries, including bounded repeated loops.
       for (const local of timeline.starts) if (track.startMs + local < track.endMs) boundaries.add(track.startMs + local);
-      if (presentation.comparisonSource === "doro" && !track.looping)
+      if (presentation.comparisonSource === "addon" && !track.looping)
         addLayerSteps(track.animation, graph, track.startMs, track.endMs, boundaries);
       if (track.looping && timeline.loopDurationMs > 0) {
         for (let base = timeline.loopEndMs; base < track.durationMs && boundaries.size < maxSteps; base += timeline.loopDurationMs) {

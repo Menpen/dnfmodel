@@ -120,7 +120,7 @@
   },
   "thresholds": {
     "trial": true,
-    "note": "Trial suggestions from the 赤燕 (female fighter) acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
+    "note": "Trial suggestions from the female fighter acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
     "foot_drift_px": 1,
     "foot_slide_px": 3,
     "jump_px": 3,
@@ -133,7 +133,7 @@
   "sources": {
     "layers": "本机客户端分层测量（脸层、上衣层、鞋层，2026-12-18 只读）",
     "composite": "本机原版参考图的可见外框（2026-12-18）",
-    "evidence_ft": "赤燕验收证据 fighter-motion-evidence.json"
+    "evidence_ft": "女格斗家样例验收证据 fighter-motion-evidence.json"
   },
   "classes": {
     "fighter": {
@@ -174,7 +174,7 @@
           "known": [{"text": "第 28–29 帧倒下途中（外框高约 62–69、宽约 103–113），第 30–32 帧躺在地上（高约 40、宽约 118）：和站姿分行排。", "source": "composite"}]},
         "跳跃": {"family": "jump", "frames": [43, 49],
           "known": [
-            {"text": "跳跃一组 7 帧（第 43–49 帧，分段里拆成 43–48 和 49 两段，是同一个动作）：第 49 帧不能拿去和倒地、受击拼表。", "source": "assets/character_motions.json ft 预设 + 赤燕验收（第 49 帧被拼进倒地表）"},
+            {"text": "跳跃一组 7 帧（第 43–49 帧，分段里拆成 43–48 和 49 两段，是同一个动作）：第 49 帧不能拿去和倒地、受击拼表。", "source": "assets/character_motions.json ft 预设 + 女格斗家样例验收（第 49 帧被拼进倒地表）"},
             {"text": "第 43、48 帧是同一个下蹲（脸层 y298，两脚 y384/385 分开踩地）；第 45–47 帧团身，脚底比地面线高 3–12px；第 49 帧两脚踩地、脸层 y291，是落地后站起。", "source": "layers"}
           ],
           "inferred": [{"text": "原版图里空中帧只比地面线高几像素，起跳高度可能由游戏把整个角色抬起（待验证：没有读 ANI 的位移）。", "source": "layers（第 45–47 帧脚底只高 3–12px）"}],

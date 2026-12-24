@@ -5,8 +5,11 @@ Verified facts this module relies on (2026-12, local client):
   the same NeoplePack_Bill container as image packs. Internal paths look like sounds/char/swordman_f/sw_1atk_01.ogg.
 - <game>/audio.xml maps tags to files: VOICE for character voice, EFFECT for sound effects.
 
-Not verified here: how the client orders a patch NPK against the official SoundPacks. A packed file is an offline result;
-the player confirms it in game. Every manifest keeps "generated", "built" and "ingame_verified" apart.
+Confirmed in game by a player on 2026-12-23: a pack with its own file name in SoundPacks, holding the official internal
+paths, overrides the original (female mage normal attacks wz_atk_01~03). Other classes and categories are untested, so a
+packed file is still an offline result; every manifest keeps "generated", "built" and "ingame_verified" apart.
+
+Several dnfmodel processes may edit one manifest: every read-change-write of it holds `_lock(design)`.
 
 Providers share one interface (generate -> a file on disk). ElevenLabs is optional; local files, a command template and a
 mock for tests work without any account. Paid calls (ElevenLabs, or a command marked --paid) pass
@@ -22,6 +25,7 @@ link folder), else PyAV's own vorbis encoder if a real 0.1 s encode works. `enco
 """
 from __future__ import annotations
 
+import functools
 import io
 import json
 import os
@@ -47,8 +51,8 @@ FOLDERS = {"swordman": "swordman", "swordman_at": "swordman_f", "fighter": "figh
 CATEGORY_RULES = (
     ("voice", "normal_attack", "普通攻击", r"(^|_)\d?atk|attack|dashatk|jumpatk"),
     ("voice", "hit", "受击", r"(^|_)dmg|damage|hurt"),
-    ("voice", "death", "死亡", r"(^|_)die|death|dead"),
-    ("voice", "awakening", "觉醒", r"awak|kakusei|ultimate|final|_3rd|2nd_|3rd_"),
+    ("voice", "death", "死亡", r"(^|_)die(_|\.|$)|(^|_)(death|dead)(_\d+)?(\.|$)"),
+    ("voice", "awakening", "觉醒", r"_(ac|aq[23])_|awak|kakusei|ultimate|final|_3rd|2nd_|3rd_"),
     ("voice", "buff", "Buff", r"buff"),
     ("voice", "skill", "技能语音", r"."),
 )
@@ -113,8 +117,12 @@ def classify(path, kind):
     return "sfx", "sfx_skill"
 
 
+_CATALOGS = {}
+
+
 def catalog(class_id, with_duration=True):
-    """Every sound file of a class in the local client with its tag, category and duration."""
+    """Every sound file of a class in the local client with its tag, category and duration. Kept in memory until a client
+    file changes; treat the rows as read only."""
     from dnf_paths import GamePathError
     folder = sound_folder(class_id)
     try:
@@ -125,6 +133,11 @@ def catalog(class_id, with_duration=True):
     packs = [p for p in packs if re.fullmatch(rf"sounds_char_{re.escape(folder)}(_effect|_weapon)?\.npk", p.name, re.I)]
     if not packs:
         raise UserError(f"在 {root / 'SoundPacks'} 中没有找到 sounds_char_{folder}*.npk。")
+    sources = [p for p in (root / "audio.xml", *packs) if p.is_file()]
+    stamp = [(str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in sources]
+    kept = _CATALOGS.get((class_id, with_duration))
+    if kept and kept[0] == stamp:
+        return dict(kept[1])
     tags = _xml_tags(root)
     from dnf_resources import read_npk
     rows = []
@@ -145,7 +158,9 @@ def catalog(class_id, with_duration=True):
                     if info:
                         row.update(info)
                 rows.append(row)
-    return dict(class_id=class_id, folder=folder, packs=[p.name for p in packs], audio_xml=(root / "audio.xml").is_file(), items=rows)
+    result = dict(class_id=class_id, folder=folder, packs=[p.name for p in packs], audio_xml=(root / "audio.xml").is_file(), items=rows)
+    _CATALOGS[(class_id, with_duration)] = (stamp, result)
+    return dict(result)
 
 
 # What a player calls these sounds, and which catalog rows belong to each. Order matters: the first group that takes a
@@ -263,6 +278,21 @@ def manifest_path(design):
     return env.DESIGN / design / "audio" / "manifest.json"
 
 
+def _lock(design):
+    """One writer at a time for a project's manifest, across threads and other dnfmodel processes."""
+    from .plan import locked
+    return locked(manifest_path(design))
+
+
+def _exclusive(func):
+    """Hold the project's manifest for the whole call (func's first argument is the project)."""
+    @functools.wraps(func)
+    def run(pid, *args, **kwargs):
+        with _lock(_design(pid)[1]):
+            return func(pid, *args, **kwargs)
+    return run
+
+
 def load_manifest(design):
     return read_json(manifest_path(design), {"schema": 1, "items": []})
 
@@ -347,6 +377,11 @@ def _register(design, resolved, source_file, provider, meta, category=None, text
     """Make source_file the slot's current sound. The item it replaces is kept in the manifest's history (its files stay
     on disk), so `media undo` can bring it back."""
     path, hit, verified, problem = resolved
+    with _lock(design):
+        return _register_locked(design, path, hit, verified, problem, source_file, provider, meta, category, text, license_note)
+
+
+def _register_locked(design, path, hit, verified, problem, source_file, provider, meta, category, text, license_note):
     data = load_manifest(design)
     group = (hit or {}).get("group") or category or ("voice" if "/effect/" not in path and "/weapon/" not in path else "sfx")
     before = next((i for i in data["items"] if i["slot"] == path), None)
@@ -379,8 +414,7 @@ def probe_file(file):
     data = file.read_bytes()
     info = dict(file=file.name, bytes=len(data), container=audio_kind(data), readable=False)
     try:
-        import av
-        with av.open(str(file)) as c:
+        with open_tagged(str(file)) as c:
             if c.streams.audio:
                 st = c.streams.audio[0].codec_context
                 info.update(codec=st.name, rate=st.sample_rate, channels=st.channels)
@@ -524,6 +558,7 @@ def _after_change(pid, design, data):
     return notes
 
 
+@_exclusive
 def undo(pid, slot=None):
     """Undo the latest replacement (of one slot, or of any). The slot gets back what it had before: an earlier sound
     (its source and processed files are still there) or the game's original. Nothing is deleted; undo is recorded too."""
@@ -555,6 +590,7 @@ def undo(pid, slot=None):
                 text=f"{op['slot']}：已撤销，{back}。被撤下的文件仍保留在工程里。" + "".join(notes))
 
 
+@_exclusive
 def revert(pid, slot):
     """Take one slot back to the game's original sound. Its files stay; `media undo` brings the replacement back."""
     row, design = _design(pid)
@@ -893,13 +929,22 @@ def _write_wav(path, samples, rate):
         w.writeframes(pcm.tobytes())
 
 
+def open_tagged(source):
+    """av.open for reading, whatever encoding the file's tags are in: some official files carry GBK ones."""
+    import av
+    try:
+        return av.open(source, metadata_errors="ignore")  # PyAV up to 18 stops at such a tag unless told otherwise
+    except TypeError:  # PyAV 19 dropped the option and never stops there
+        return av.open(source)
+
+
 def decode(source):
     """Mono float32 samples at 44.1 kHz from any file PyAV can read."""
     import av
     import numpy as np
     data = source if isinstance(source, (bytes, bytearray)) else Path(source).read_bytes()
     try:
-        container = av.open(io.BytesIO(data))
+        container = open_tagged(io.BytesIO(data))
     except Exception as exc:  # noqa: BLE001
         raise UserError(f"无法读取音频：{exc}") from exc
     with container:
@@ -1124,10 +1169,17 @@ def process(pid, slots=None, match_original=True, target_db=None):
             item["processed"]["note"] = enc["note"]
         item["built"] = None
         done.append(item)
-    save_manifest(design, data)
+    with _lock(design):  # encoding took a while: keep what was imported or undone meanwhile
+        data = load_manifest(design)
+        now_there = {(i["slot"], i["source"]): i for i in data["items"]}
+        for item in done:
+            if (item["slot"], item["source"]) in now_there:
+                now_there[(item["slot"], item["source"])].update(processed=item["processed"], built=None)
+        save_manifest(design, data)
     return done
 
 
+@_exclusive
 def build(pid, allow_custom=False):
     """Pack processed sounds into one NPK under their official paths, then read it back.
 
@@ -1174,7 +1226,8 @@ def build(pid, allow_custom=False):
     report = dict(package=env.rel(package), sha256=sha256(package), entries=len(entries), built=now(),
                   readback_identical=True, ingame_verified=False, mock_items=[i["slot"] for i in ready if i.get("mock")],
                   unverified_paths=unverified,
-                  install_hint="社区补丁通常放入游戏的 SoundPacks 目录。客户端如何排列补丁与原版音效未在本项目实机验证，请先备份、进游戏试听。")
+                  install_hint="退出游戏后把这个文件放进游戏的 SoundPacks 文件夹（不用改名、不覆盖原文件，拿走就恢复原版）。"
+                               "独立文件名、内部路径与原版相同的包放进 SoundPacks 能盖过原版：2026-12-23 玩家实机确认了女法师普攻 wz_atk_01~03；其他职业和类别未测。")
     write_json(package.with_suffix(".validation.json"), report)
     for item in ready:
         item["built"] = dict(package=env.rel(package), t=report["built"])

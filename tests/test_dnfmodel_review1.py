@@ -518,7 +518,7 @@ class Review1(Base):
         sys.path.insert(0, str(SCRIPTS))
         from dnfmodel import cli
         try:
-            tracked = subprocess.run(["git", "ls-files", "scripts/dnfmodel"], cwd=ROOT, capture_output=True, text=True,
+            tracked = subprocess.run(["git", "ls-files", "scripts/dnfmodel"], env=os.environ.copy(), cwd=ROOT, capture_output=True, text=True,
                                      encoding="utf-8", timeout=60)
         except (OSError, subprocess.SubprocessError):
             self.skipTest("git is not available")

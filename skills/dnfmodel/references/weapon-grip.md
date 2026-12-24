@@ -39,7 +39,7 @@
 - 整个人偏了才整体平移。脚和头都对、只有手腕偏时，从正确的肩侧重画肩到手，袖口连贯。不要拉长手臂、从别帧剪贴手臂。
 - 核实过的原版握点用 `dnfmodel sheet targets <ID> --set 9:236,324|262,314` 登记（世界坐标，两个点用 `|` 隔开）；确定没有可见握点用 `--none 30-33`。不要手改 `review_frames`。
 
-详细方法和松本乱菊的案例见 [motion-review.md](motion-review.md) 和 [kit/motion_review.md](kit/motion_review.md)。
+详细方法和案例见 [motion-review.md](motion-review.md) 和 [kit/motion_review.md](kit/motion_review.md)。
 
 
 ## 防止枪柄虚握

@@ -344,7 +344,7 @@ def check_group(name, slots, orig, new, rule, frames_text):
 # frame, a body that breaks apart or is cut by the cell, a held pose that jitters, cells in the wrong order, colours and
 # height that change inside a group or between batches, and the walk and run relations (arms against legs, support foot,
 # lean). Every limit is measured against the original's own motion in the same group (stable is not frozen, consistent is
-# not identical); the numbers below are trial suggestions (试验建议) from the 赤燕 female fighter acceptance and synthetic
+# not identical); the numbers below are trial suggestions (试验建议) from the female fighter acceptance and synthetic
 # cases, overridable by name in motion_rules.json "thresholds". They are never gates: a finding is a lead with a picture.
 
 TRIAL = dict(

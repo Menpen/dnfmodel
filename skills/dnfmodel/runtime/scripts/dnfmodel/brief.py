@@ -282,7 +282,7 @@ def start(ident, **answers):
     is created for that project, with the character and class it was built with, so the player's wishes ("先做两组，满意后做
     全套") can be recorded with brief set / note. An ID taken by a project of another character or class is refused."""
     if not valid_id(ident):
-        raise UserError("工程 ID 用英文字母、数字、下划线或短横线，最长 60 个字符，例如 tsunade。")
+        raise UserError("工程 ID 用英文字母、数字、下划线或短横线，最长 60 个字符，例如 my_role。")
     taken = next((p for p in projects() if p["id"].casefold() == ident.casefold()
                   or ident.casefold() in {d.casefold() for d in p.get("designs", [])}), None)
     built = bool(taken) and taken.get("stage") != "interview" and (env.DESIGN / ident / "patch.json").exists()
@@ -456,7 +456,7 @@ def class_info(name):
 # ---------------------------------------------------------------- estimate
 
 KNOWN_FRAMES = {"swordman_at": 246, "gunner_at": 143, "fighter": 136, "mage": 174}
-CASE = "参考松本乱菊案例：一张正面图起步，246 帧整身补丁，从发图到导出 NPK 用时 2 小时 39 分，含人工检查和多轮返修。"
+CASE = "参考一个做完的女鬼剑士：一张正面图起步，246 帧整身补丁，从发图到导出 NPK 用时 2 小时 39 分，含人工检查和多轮返修。"
 
 
 def _rig(target):
@@ -515,7 +515,7 @@ def estimate(ident):
                    candidate=any(isinstance(c, dict) and c.get("inferred") for c in rows))
     pilot = rig.get("pilot") if not rig.get("missing_groups") else None
     phases, calls, paid = [], dict(images=[0, 0], sheets=[0, 0]), []
-    # Frames per sheet: this workspace's sheet records, else the 赤燕 run (136 frames, 16 sheets) - the same numbers and
+    # Frames per sheet: this workspace's sheet records, else the sample run (136 frames, 16 sheets) - the same numbers and
     # the same retry rule as dnfmodel efficiency estimate (one redraw per sheet, three tries for the pilot).
     from .efficiency import calibration, DEFAULT_CAP
     cal = calibration()

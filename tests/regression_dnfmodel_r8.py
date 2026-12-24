@@ -57,7 +57,9 @@ def hits(result, ids, check=None):
             (check is None or x["check"] == check)]
 
 out = []
-def record(name, value, findings, require=True, extra=True):
+def record(label, value, findings, require=True, extra=True):
+    # Resolve the unique check by its description. The private fixture may prefix it with a project name.
+    name, = (key for key in reference if key.endswith(label))
     expected = reference[name]
     ok = value == expected and bool(findings) == require and extra
     out.append(dict(name=name, expected=expected, observed=value, passed=ok,
@@ -68,45 +70,45 @@ for lo, hi in ((1, 13), (14, 23), (25, 30), (35, 39), (41, 46), (51, 55), (77, 7
     g = group(gun, "fixed", lo)
     # A single distinct original region is equivalent to every original matching the first.
     value = 1 if g["source_fixed"] else None
-    record(f"伊法原版站定 {lo}–{hi}", value, hits(source, g["frames"]), False,
+    record(f"原版站定 {lo}–{hi}", value, hits(source, g["frames"]), False,
            g["verify_y"] == 370 and g["frames"] == list(range(lo, hi + 1)))
 turns = gun["measurements"]["turn_evidence"]
 free = [*range(31, 35), *range(47, 51)]
-record("伊法转身应放行换脚", not turns[0]["source_fixed"], hits(gun, free), False,
+record("转身应放行换脚", not turns[0]["source_fixed"], hits(gun, free), False,
        gun["measurements"]["turns"] == free and len(turns) == 2 and not turns[1]["source_fixed"])
-record("伊法平射双靴中心", [[read(gun, "fixed", f)[s]["x"] for s in ("left", "right")] for f in (27, 28, 29)],
+record("平射双靴中心", [[read(gun, "fixed", f)[s]["x"] for s in ("left", "right")] for f in (27, 28, 29)],
        hits(gun, [27, 29], "support_slide"))
-record("伊法背向下压右靴中心", [read(gun, "fixed", f)["right"]["x"] for f in (53, 54)],
+record("背向下压右靴中心", [read(gun, "fixed", f)["right"]["x"] for f in (53, 54)],
        hits(gun, [53, 54], "support_stance"))
-record("伊法移动射击同相右靴底", [read(gun, "phase", f)["right"]["bottom"] for f in (83, 91, 99)],
+record("移动射击同相右靴底", [read(gun, "phase", f)["right"]["bottom"] for f in (83, 91, 99)],
        hits(gun, [91], "support_phase_right"))
-record("伊法第 91 帧总脚线相同", [read(gun, "phase", 91, s)["bottom"] for s in ("original", "patch")],
+record("第 91 帧总脚线相同", [read(gun, "phase", 91, s)["bottom"] for s in ("original", "patch")],
        hits(gun, [91], "support_phase_right"))
 
-klee, floating = check(8, "mage", 174, range(11, 23))
-nahida, _ = check(18, "mage", 174, range(11, 23))
-record("可莉靴跟闪动", [read(klee, "heel", f)["edges"][0] for f in range(11, 15)],
-       hits(klee, range(11, 15), "support_heel"))
-record("纳西妲战斗站姿双侧外缘", [read(nahida, "combat", f)["edges"] for f in range(15, 19)],
-       hits(nahida, [15, 18], "support_edges"))
-for result, name, alert in ((floating, "原版悬浮右脚固定", False), (klee, "可莉悬浮右脚抽动", True),
-                            (nahida, "纳西妲悬浮微动保留", False)):
+mage_a, floating = check(8, "mage", 174, range(11, 23))
+mage_b, _ = check(18, "mage", 174, range(11, 23))
+record("靴跟闪动", [read(mage_a, "heel", f)["edges"][0] for f in range(11, 15)],
+       hits(mage_a, range(11, 15), "support_heel"))
+record("战斗站姿双侧外缘", [read(mage_b, "combat", f)["edges"] for f in range(15, 19)],
+       hits(mage_b, [15, 18], "support_edges"))
+for result, name, alert in ((floating, "原版悬浮右脚固定", False), (mage_a, "悬浮右脚抽动", True),
+                            (mage_b, "悬浮微动保留", False)):
     fs = range(19, 23)
     toes = [read(result, "hover", f)["right"] for f in fs]
     record(name, [[p["toe_x"], p["bottom"]] for p in toes],
            hits(result, fs, "support_hover_right" if alert else None), alert)
 
-raiden, _ = check(2, "swordman_at", 246, range(1, 5))
-record("雷电将军待机两靴底同步上跳", [[read(raiden, "fixed", f)[s]["bottom"] for s in ("left", "right")]
-                               for f in range(1, 5)], hits(raiden, [1, 2], "support_bounce"))
-kuki, _ = check(11, "thief", 176, range(1, 13))
-record("久岐忍待机右靴外缘", [read(kuki, "fixed", f)["right"]["edge"] for f in (10, 11, 12)],
-       hits(kuki, [11], "support_edge_flash"))
-wanderer, _ = check(7, "mage_at", 181, range(9, 19))
-record("流浪者待机纵深丢失", [[read(wanderer, "fixed", 9, s)[side]["bottom"] for side in ("left", "right")]
-                       for s in ("original", "patch")], hits(wanderer, [9], "support_depth"))
+slayer, _ = check(2, "swordman_at", 246, range(1, 5))
+record("待机两靴底同步上跳", [[read(slayer, "fixed", f)[s]["bottom"] for s in ("left", "right")]
+                               for f in range(1, 5)], hits(slayer, [1, 2], "support_bounce"))
+thief, _ = check(11, "thief", 176, range(1, 13))
+record("待机右靴外缘", [read(thief, "fixed", f)["right"]["edge"] for f in (10, 11, 12)],
+       hits(thief, [11], "support_edge_flash"))
+mage_at, _ = check(7, "mage_at", 181, range(9, 19))
+record("待机纵深丢失", [[read(mage_at, "fixed", 9, s)[side]["bottom"] for side in ("left", "right")]
+                       for s in ("original", "patch")], hits(mage_at, [9], "support_depth"))
 
-extra = dict(turn_47_50=turns[1], no_false_heel=not hits(nahida, range(11, 15)),
+extra = dict(turn_47_50=turns[1], no_false_heel=not hits(mage_b, range(11, 15)),
              phase_87_95_103=hits(gun, [103], "support_phase_right"),
              cross_variant=hits(gun, [27], "support_variant_right"))
 
@@ -126,12 +128,12 @@ for k, lo, hi in ((3,5,12), (6,1,4)):
     if k == 3:
         hits = [pt for pt in rows[6]["points"] if (pt["x"],pt["y"]) == (254,318)
                 and pt.get("background_hits",0) >= 6]
-        record("莱欧斯利靴边不透明亮点", native[6][318,254].tolist(), hits,
+        record("靴边不透明亮点", native[6][318,254].tolist(), hits,
                extra=rows[6]["review"] and rows[7]["review"])
     else:
         hits = [pt for pt in rows[0]["points"] if (pt["x"],pt["y"]) == (219,251)
                 and pt["opens"] and pt["kind"] == "gap"]
-        record("克洛琳德发缝四像素实心后仅余一点", [native[s][249:253,219,3].tolist() for s in (0,3)],
+        record("发缝四像素实心后仅余一点", [native[s][249:253,219,3].tolist() for s in (0,3)],
                hits, extra=rows[0]["review"])
 if len(out) != 23 or len(reference) != 23 or {t["name"] for t in out} != set(reference):
     raise ValueError("回归样例数量或名称不符")

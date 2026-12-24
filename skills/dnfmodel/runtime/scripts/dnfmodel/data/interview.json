@@ -15,7 +15,7 @@
     {
       "key": "character.name", "stage": "who", "required": true, "type": "text",
       "ask": "想做哪个角色？",
-      "hint": "名字就行，比如“纲手”“松本乱菊”。"
+      "hint": "名字就行。原创角色写你起的名字。"
     },
     {
       "key": "character.work", "stage": "who", "type": "text", "optional": true,

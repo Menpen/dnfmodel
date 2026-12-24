@@ -71,18 +71,70 @@ function isOurSkill(dir) {
   return /^name:\s*dnfmodel\s*$/m.test(text);
 }
 
-function copyTree(src, dst) {
+// h3/ is the program of the new workflow. Used without a data folder of its own (XGY_HOME) it keeps the player's settings,
+// characters and downloads (tens of GB) next to itself. So whatever is not the program's own at the top of h3/ is the
+// player's: never hashed, copied into a backup, replaced or deleted.
+const H3_PROGRAM = new Set(["引擎", "手册", "职业库", "LICENSE", "新工艺.cmd", "新工艺.py", "第三方清单.md", "说明.md", "配置.示例.json"]);
+function isPlayers(rel) { return /^h3\/[^/]+$/.test(rel) && !H3_PROGRAM.has(rel.slice(3)); }
+function listDir(dir) { try { return fs.readdirSync(dir); } catch { return []; } }
+function playerFiles(dir) { return listDir(path.join(dir, "h3")).filter(n => n !== "__pycache__" && !H3_PROGRAM.has(n)); }
+// What uninstall leaves behind: a folder with nothing in it but the player's files.
+function onlyPlayerFiles(dir) {
+  return listDir(dir).every(n => n === "h3") && listDir(path.join(dir, "h3")).length === playerFiles(dir).length;
+}
+
+function copyTree(src, dst, rel = "") {
   fs.mkdirSync(dst, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (entry.name === "__pycache__" || entry.name === MARKER || entry.name === "node_modules") continue;
+    const name = rel ? rel + "/" + entry.name : entry.name;
+    if (entry.name === "__pycache__" || entry.name === MARKER || entry.name === "node_modules" || isPlayers(name)) continue;
     const s = path.join(src, entry.name), d = path.join(dst, entry.name);
-    if (entry.isDirectory()) copyTree(s, d);
+    if (entry.isDirectory()) copyTree(s, d, name);
     else if (entry.isFile()) fs.copyFileSync(s, d);
   }
 }
 
+// Windows refuses to rename a folder for a moment while a scanner reads a file just written in it, and for as long as a program
+// has a file of it open or stands in it.
+function rename(from, to) {
+  for (let wait = 50; ; wait *= 2) {
+    try { fs.renameSync(from, to); return; } catch (error) {
+      if (!["EPERM", "EACCES", "EBUSY"].includes(error.code) || wait > 1600) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+    }
+  }
+}
+
+// Removes an installed copy (or the link to one). The player's files in h3/ stay where they are; returns their paths. The
+// folder is renamed first: while a program stands in it that fails with nothing lost, where a delete would stop half-way.
+function removeSkill(dir) {
+  if (fs.lstatSync(dir).isSymbolicLink()) { fs.unlinkSync(dir); return []; }
+  const old = dir + ".removing";
+  if (playerFiles(old).length) throw new Error(`上一次没做完，你的文件还在 ${path.join(old, "h3")}。请先把它们移到别处，再试一次。`);
+  fs.rmSync(old, { recursive: true, force: true });
+  if ((process.cwd() + path.sep).toLowerCase().startsWith((dir + path.sep).toLowerCase())) process.chdir(path.dirname(dir));  // that is us
+  try { rename(dir, old); } catch {
+    throw new Error(`${dir} 正被别的程序用着（例如有命令窗口停在里面），什么都没改。关掉它再试一次。`);
+  }
+  const kept = playerFiles(old);
+  if (kept.length) fs.mkdirSync(path.join(dir, "h3"), { recursive: true });
+  for (const n of kept) rename(path.join(old, "h3", n), path.join(dir, "h3", n));
+  fs.rmSync(old, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  return kept.map(n => path.join(dir, "h3", n));
+}
+
+// Puts a complete new copy in place, beside player files that are still there.
+function moveIn(tmp, dir) {
+  if (!fs.existsSync(dir)) { rename(tmp, dir); return; }
+  fs.mkdirSync(path.join(dir, "h3"), { recursive: true });
+  for (const n of listDir(tmp)) if (n !== "h3") rename(path.join(tmp, n), path.join(dir, n));
+  for (const n of listDir(path.join(tmp, "h3"))) rename(path.join(tmp, "h3", n), path.join(dir, "h3", n));
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 // What a build is: the version number alone is not enough (two candidate builds can share one), so installs and backups
-// also compare a hash of the skill's files (relative path + bytes, without the install marker and Python caches).
+// also compare a hash of the skill's files (relative path + bytes, without the install marker, Python caches and the
+// player's files in h3/).
 function treeHash(dir) {
   const h = crypto.createHash("sha256");
   const walk = (folder, rel) => {
@@ -92,6 +144,7 @@ function treeHash(dir) {
     for (const entry of entries) {
       if (entry.name === "__pycache__" || entry.name === MARKER || entry.name === "node_modules" || entry.name.endsWith(".pyc")) continue;
       const full = path.join(folder, entry.name), name = rel ? rel + "/" + entry.name : entry.name;
+      if (isPlayers(name)) continue;
       if (entry.isDirectory()) walk(full, name);
       else if (entry.isFile()) h.update(name + "\0").update(fs.readFileSync(full)).update("\0");
     }
@@ -141,7 +194,7 @@ function backupInstalled(agent, dir, reason = "replaced") {
     if (row.version === version && row.content === content && row.dir !== target) fs.rmSync(row.dir, { recursive: true, force: true });
   }
   fs.rmSync(target, { recursive: true, force: true });
-  fs.renameSync(tmp, target);
+  rename(tmp, target);
   // Keep the newest KEEP_BUILDS builds of each version and the newest KEEP_BACKUPS versions, so re-issued builds of one
   // version never push the previous version out of reach of rollback.
   const kept = new Map();
@@ -177,21 +230,21 @@ function installSkill(agents, force) {
     if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude）`);
     if (sameDir(dir, SKILL_DIR)) { done.push({ agent, dir, status: "already-here" }); continue; }
     let backup = null;
-    if (fs.existsSync(dir)) {
+    const replace = fs.existsSync(dir) && !onlyPlayerFiles(dir);
+    if (replace) {
       if (!isOurSkill(dir)) throw new Error(`${dir} 已有一个不是 dnfmodel 的 Skill，未覆盖。`);
       const current = readText(path.join(dir, "runtime", "VERSION")).trim();
       // Same version and same files: nothing to do. Same version, other files (another build of a candidate, a hand-edited
       // copy): replace it, with a backup, like an upgrade.
       if (current === VERSION && treeHash(dir) === buildHash() && !force) { done.push({ agent, dir, status: "up-to-date", version: VERSION }); continue; }
       backup = backupInstalled(agent, dir);
-      const lstat = fs.lstatSync(dir);
-      if (lstat.isSymbolicLink()) fs.unlinkSync(dir); else fs.rmSync(dir, { recursive: true, force: true });
     }
     const tmp = dir + ".installing";
     fs.rmSync(tmp, { recursive: true, force: true });
     copyTree(SKILL_DIR, tmp);
     fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ version: VERSION, content: buildHash(), agent, installed: new Date().toISOString(), source: SKILL_DIR }, null, 2));
-    fs.renameSync(tmp, dir);
+    try { if (replace) removeSkill(dir); } catch (error) { fs.rmSync(tmp, { recursive: true, force: true }); throw error; }
+    moveIn(tmp, dir);
     const status = !backup ? "installed" : backup.version === VERSION ? "rebuilt" : "upgraded";
     done.push({ agent, dir, status, version: VERSION, previous: backup && backup.version, backup: backup && backup.path });
   }
@@ -203,13 +256,11 @@ function uninstall(agents, purge) {
   const done = [];
   for (const agent of agents) {
     const dir = dirs[agent];
-    if (!fs.existsSync(dir)) { done.push({ agent, dir, status: "not-installed" }); continue; }
+    if (!fs.existsSync(dir) || onlyPlayerFiles(dir)) { done.push({ agent, dir, status: "not-installed" }); continue; }
     if (!isOurSkill(dir)) { done.push({ agent, dir, status: "not-dnfmodel, kept" }); continue; }
     if (sameDir(dir, SKILL_DIR)) { /* removing ourselves is fine: Node has the file loaded */ }
     backupInstalled(agent, dir);
-    const lstat = fs.lstatSync(dir);
-    if (lstat.isSymbolicLink()) fs.unlinkSync(dir); else fs.rmSync(dir, { recursive: true, force: true });
-    done.push({ agent, dir, status: "removed" });
+    done.push({ agent, dir, status: "removed", kept: removeSkill(dir) });
   }
   if (purge) {
     for (const name of fs.existsSync(STATE) ? fs.readdirSync(STATE) : []) {
@@ -235,11 +286,14 @@ function rollback(agent) {
       + "也可以用 npx -y dnfmodel@<版本号> setup 安装指定版本。");
   }
   const source = rows[rows.length - 1].dir;
-  if (fs.existsSync(dir)) {
+  const mine = playerFiles(dir);
+  if (mine.length && !fs.existsSync(path.join(source, "h3"))) {  // a launcher from before h3 would back up and delete them
+    throw new Error(`${rows[rows.length - 1].version} 还没有新工艺，会把 ${path.join(dir, "h3")} 里你的文件（${mine.join("、")}）当成自己的。请先把它们移到别处，再回退。`);
+  }
+  if (fs.existsSync(dir) && !onlyPlayerFiles(dir)) {
     if (!isOurSkill(dir)) throw new Error(`${dir} 不是 dnfmodel，未覆盖。`);
     backupInstalled(agent, dir);
-    const lstat = fs.lstatSync(dir);
-    if (lstat.isSymbolicLink()) fs.unlinkSync(dir); else fs.rmSync(dir, { recursive: true, force: true });
+    removeSkill(dir);
   }
   copyTree(source, dir);
   const marker = JSON.parse(readText(path.join(source, MARKER)) || "{}");
@@ -417,7 +471,7 @@ const HELP = `dnfmodel ${VERSION}
   dnfmodel setup [--agent codex|claude|all|none] [--no-python] [--force]
                                   退出码：0 Skill 已装好且找到游戏；2 Skill 已装好，还要问玩家游戏目录
                                   （或从多个客户端里选一个）；3 运行环境有问题
-  dnfmodel uninstall [--agent ...] [--purge-runtime]   移除 Skill，不删除补丁工程
+  dnfmodel uninstall [--agent ...] [--purge-runtime]   移除 Skill，不删除补丁工程和新工艺的数据
   dnfmodel rollback [--agent codex|claude]             回到上一个安装的版本
   dnfmodel where                                       显示各目录
   dnfmodel <命令> ...                                   其余命令交给制作工具，见 dnfmodel help`;
@@ -455,8 +509,11 @@ async function main() {
     args.shift();
     const agents = agentsFrom(flag(args, "--agent") || "all");
     const words = { "removed": "已卸载（本机留有备份，可用 rollback 装回）", "not-installed": "没有安装", "not-dnfmodel, kept": "不是 dnfmodel，保留未动" };
-    for (const row of uninstall(agents, !!flag(args, "--purge-runtime"))) say(`[${row.agent}] ${row.dir}：${words[row.status] || row.status}`);
-    say("补丁工程和导出文件都保留在工作区里，没有删除。用 dnfmodel workspace 可以查看位置。");
+    for (const row of uninstall(agents, !!flag(args, "--purge-runtime"))) {
+      say(`[${row.agent}] ${row.dir}：${words[row.status] || row.status}`);
+      if (row.kept && row.kept.length) say(`  新工艺里你自己的文件没有删，还在：${row.kept.join("、")}`);
+    }
+    say("补丁工程、导出文件，和新工艺的数据（角色、下载的模型）都保留着，没有删除。用 npx -y dnfmodel workspace 和 npx -y dnfmodel craft 可以查看位置。");
     return 0;
   }
   if (command === "rollback") {

@@ -1,0 +1,14 @@
+Use your built-in image generation tool exactly ONCE, then save the result as @OUT@ in the current directory. Do not draw it with code and do not post-process it. Landscape 1536x1024.
+
+Attached: IMAGE 1 = premium character sprites by the game's own senior pixel artists: the quality bar. IMAGE 2 = the canvas: the approved FRONT view of the character on the LEFT, RIGHT half empty. IMAGE 3 and any further image = character design reference.
+
+Prompt for the image tool:
+"Complete IMAGE 2: keep the left half, and in the right half paint the BACK VIEW of the very same character, @WHO@, fully clothed: the left figure turned around and seen from directly behind in three-quarter back view. Same person, same costume, same colours and materials, same scale: top of the head, shoulders, waist, hems and soles are on exactly the same rows as in the left figure, and the outline is roughly its mirror image, in the same calm standing pose with the feet on the same baseline. It must look as if the same artist drew both views, with the same pixel density and the same richness, NOT a simplified flat cartoon.
+WHAT IS SEEN FROM BEHIND: @BACK@.@SIDES@ Only the back of the head is visible: no face, no eye, no nose, no chin. Nothing that sits on the front of the body is shown.
+ARMS: @HANDS@
+SAME COSTUME, for matching colours and materials only: @DESIGN@.
+RICHNESS: full value range in every material, from near-white highlights to very deep shadows. @RICH@. Cloth has real overlapping folds and layers, with inner lining visible.
+ANCHOR: @ANCHOR@
+CALM CLOTH BETWEEN ORNAMENTS: the back carries less ornament than the front; the large cloth surfaces and the hair stay clean, each modelled by 3 to 5 wide connected tone bands that follow a few long folds or locks. No checkerboard, no single stray squares, no thin repeated stripes.
+READS AT REAL SIZE: every ornament stroke is at least one full @Z@-px square wide and unbroken; every part differs clearly in lightness from the part next to it.@MORE@
+TECHNIQUE: real hand-placed sprite pixel art enlarged @Z@ times on a strict @W@ x @H@ grid of flat @Z@x@Z@ px squares,@SCALE@ hard edges, no blur, no smooth gradients, no anti-aliasing, no random noise. Forms are built from crisp hard-edged clusters of distinct tones, 6 to 8 tones on the large materials, outlines in each material's own darkest tone rather than uniform black. Use the colours of the left figure, around 60 in total. No weapon, empty hands. No text. Background plain flat grey RGB 128,128,128."

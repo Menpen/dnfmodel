@@ -282,9 +282,9 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
 
     context_actions: the actions these explicit frames belong to (a stage batch: only the frames still missing), named in
     the prompt and the record; the frames are exactly `slots`."""
-    from . import baseline
+    from . import baseline, style as looks
     row, design, data = _design(pid)
-    visual = baseline.context(row["id"])
+    visual, look = baseline.context(row["id"]), looks.chosen(design)
     pilot = plans.pilot(design, data)
     default = not (actions or slots)
     strict = pilot["four_required"]
@@ -387,13 +387,15 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     identity = (data.get("character") or {}).get("identity") or ""
     if not identity or "TODO" in identity:
         identity = "(write the character's look here from the visual bible before drawing)"
-    style = _style_line(design)
+    style = _style_line(design, look)
     warnings, notes = split_groups(design, data, chosen, groups)
     if strict and is_pilot:
         if pilot["group_problem"]:
             warnings.append(pilot["group_problem"])
         notes.append(f"本表 {len(chosen)} 帧。四组小样按动作分批，导入后用 sheet plan {pid} --next 继续缺帧。"
                      "画齐后连续审片，再请玩家明确确认。")
+    if look:
+        notes.append("图 1 是玩家选定的定妆图" + ("（左正面、右背面）。" if look["back"] else f"，还没有背面。先运行 dnfmodel style back {row['id']} 再画，背身的格子才有依据。"))
     if visual["active"]:
         notes.append(f"附上玩家确认的视觉基准 {visual['board']}，按已确认部位保持外观。")
     if fallback:
@@ -426,7 +428,9 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     else:
         fist_line = " No weapon, no props."
     motion, rules_text, rule_rows = _motion_lines(data, cells, groups, design, plans.inferred_actions(design), warnings)
-    refs = [p for p in (env.DESIGN / design).glob("front.*")]
+    refs = [look["board"]] if look else [p for p in (env.DESIGN / design).glob("front.*")]
+    if refs:
+        notes.append(f"当前会话不能出图时：dnfmodel draw --list {env.rel(target / 'draw.json')}，用玩家的 Codex 额度画，图存在同一个文件夹。")
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
     prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
                            count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / f"{pose_name}_grip.png"),
@@ -441,6 +445,8 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                                 "Image 3 shows frames of this character the player already approved: match their size, palette, "
                                 "line weight and pixel density exactly. Image 1 is the authority for the character:")
         prompt = prompt.replace("拿到图后保存为 PNG", f"另附图 3：`{env.rel(anchor)}`（玩家确认过的小样帧，保证跨批次一致）。\n\n拿到图后保存为 PNG")
+    if look:
+        prompt = prompt.replace("Clean pixel-art friendly shapes with clear dark outlines.", "Clean pixel-art shapes.")
     if visual["active"]:
         prompt = prompt.replace("Image 1 is the only authority for the character:", "Image 1 shows the character:")
         prompt = prompt.replace("Image 1 is the authority for the character:", "Image 1 shows the character:")
@@ -449,6 +455,8 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                                 "For the features listed above, the approved reference board takes precedence over all other images. "
                                 "Use Image 1 for the remaining features.\n\nImage 2 shows", 1)
     (target / "prompt.md").write_text(prompt, "utf-8", newline="\n")
+    drawing = _draw_list(target, prompt, [refs[0], target / f"{pose_name}_grip.png", *([anchor] if anchor else []),
+                                          *(env.WORK / p for p in visual["references"])]) if refs else None
     record = dict(schema=2, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
                   board=[width, height], world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot,
                   frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes, rules=rule_rows)
@@ -466,7 +474,19 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                 no_target=[c["slot"] + 1 for c in cells if c["grip_kind"] == "unknown"] if data.get("weapon") else [],
                 anchor=env.rel(anchor) if anchor else None,
                 pose_plain=env.rel(target / f"{pose_name}.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
-                pilot=is_pilot, **reference)
+                pilot=is_pilot, look=env.rel(look["board"]) if look else None, draw=drawing, **reference)
+
+
+def _draw_list(target, prompt, images):
+    """The batch as a list for `dnfmodel draw --list`: the part of prompt.md between the rules, and the pictures in order."""
+    name, n = "sheet.png", 1
+    while (target / name).exists():   # an earlier drawing of this batch is kept
+        n += 1
+        name = f"sheet_{n}.png"
+    (target / "prompt.txt").write_text(prompt.split("\n---\n")[1].strip() + "\n", "utf-8", newline="\n")
+    write_json(target / "draw.json", {"要画的": [{"提示词": "prompt.txt", "存成": name,
+                                              "附图": [Path(os.path.relpath(p, target)).as_posix() for p in images]}]})
+    return env.rel(target / "draw.json")
 
 
 def _anchor_board(design, data, path, limit=6):
@@ -500,12 +520,12 @@ def _anchor_board(design, data, path, limit=6):
     return path
 
 
-def _style_line(design):
+def _style_line(design, look=None):
     from . import brief as briefs
     try:
         data = briefs.load(design)
     except UserError:
-        return "Style: Dungeon Fighter-like pixel sprite, readable at small size."
+        return look["style"] if look else "Style: Dungeon Fighter-like pixel sprite, readable at small size."
     preset = briefs.answer(data, "style.preset") or "dnf_pixel"
     notes = briefs.answer(data, "style.notes")
     words = {"dnf_pixel": "Style: Dungeon Fighter-like pixel sprite, limited palette, crisp dark outlines, readable at small size.",
@@ -513,6 +533,7 @@ def _style_line(design):
              "anime_pixel": "Style: fine anime pixel art, bright colors, clean thin outlines.",
              "chibi": "Style: chibi proportions as in Image 1, keep them identical in every cell.",
              "custom": "Style: as described by the player below."}.get(preset, "")
+    words = look["style"] if look else words   # the chosen pair already is the preset, drawn
     return words + (f" Player's notes: {notes}." if notes and notes != "none" else "")
 
 
@@ -940,7 +961,7 @@ def _iou(a, b):
 
 
 SCALE_GAP = 0.08   # TRIAL: the height scale and the sheet's own cell scale differing more than this needs a look (regression D-1:
-                   # dragon girl and Doro 10-12 % under the cell scale, four ordinary characters within 2.4 %)
+                   # dragon girl and a tall snowman hat 10-12 % under the cell scale, four ordinary characters within 2.4 %)
 SCALE_WIN = 0.03   # TRIAL: the cell scale replaces the height scale when the body outlines fit better by at least this much
 DRAWN_GAP = 0.08   # TRIAL: a batch this much taller or shorter (against the original) than the frames already drawn
 
@@ -994,7 +1015,7 @@ def _body_fit(rows, rgb, scale):
 
 def _scale_check(record, shape, rgb, rows, height_scale, factor):
     """Regression D-1: scaling every figure to the original's height shrinks a character whose hat, horns, wings or hair make
-    it taller than the original (Doro with her snowman hat to 0.80 of the approved drawing, the dragon girl to 0.86).
+    it taller than the original (one in a snowman hat to 0.80 of the approved drawing, the dragon girl to 0.86).
     The sheet's own layout gives a second scale; the one whose body fits the original's outline better is used. Returns
     dict(scale, height_scale, cell_scale, chosen, fit, note) or None when the sheet has no usable layout."""
     cell = _layout_scale(record, shape)

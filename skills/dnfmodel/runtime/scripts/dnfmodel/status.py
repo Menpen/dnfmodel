@@ -381,7 +381,7 @@ def _next_step(mods, issues, pending, data, pilot=None, design=None, production=
                 + " ".join(f"dnfmodel pilot <工程> approve-action --clip {n}" for n in again) + "。")
     finished = pilot.get("full_done") or pilot.get("built")  # an old project already past the pilot: never send it back there
     if by.get("base_design", {}).get("status") in ("todo", "in_progress") and not finished:
-        return "完成角色设定（dnfmodel bible），再画小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
+        return "先定妆：dnfmodel style form 填清单，画一组正面给玩家挑，再画小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
     if pilot_pending:
         finished = False
         if pilot.get("group_problem"):

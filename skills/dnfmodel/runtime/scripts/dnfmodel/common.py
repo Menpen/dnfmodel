@@ -33,7 +33,7 @@ def stamp():
 
 def read_json(path, default=None):
     try:
-        return json.loads(Path(path).read_text("utf-8-sig"))
+        return json.loads(env.read_text(path))
     except FileNotFoundError:
         if default is not None:
             return default
@@ -202,7 +202,7 @@ def find_projects(text):
 def pick_project(text):
     """(row, picked) for a free-text reference. picked says how the row was chosen: by="ID" for an exact project ID (never
     ambiguous), else by="最近修改" with ambiguous=True and every equally good match in candidates when more than one
-    project fits the words (review3 H2: "resume 赤燕" with two 赤燕 projects must not pick one silently)."""
+    project fits the words (review3 H2: "resume 我的角色" with two projects named 我的角色 must not pick one silently)."""
     try:
         row = project(text)
         if norm(row["id"]) == norm(text):

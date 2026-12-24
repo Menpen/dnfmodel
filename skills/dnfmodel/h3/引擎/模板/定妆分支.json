@@ -1,0 +1,14 @@
+{
+ "说明": "按 清单.json 的“类型”换写法。成片里的 @ 是清单填的“成片深色”（浅、中）或“成片亮色”（深）；脸里的 @ 是瞳色；小格子只有每格 6 像素的高个职业才加，@ 是原版的高",
+ "成片": {
+  "浅": "about one sixth of the whole figure is solid near-black dark in connected areas: @. These dark masses make the light costume pop.",
+  "中": "the darkest materials are gathered into a few large connected near-black areas: @. They stay solid and unbroken, and everything next to them is clearly lighter.",
+  "深": "the costume is dark by nature, so add no extra black shapes and let no part sink into one flat black mass. Every dark material still shows 4 to 5 clearly separated tones with a cool sheen band on the lit folds, and neighbouring dark parts differ in hue or in lightness. The bright parts are gathered into a few connected, crisp shapes: @. They make the dark costume readable."
+ },
+ "脸": {
+  "女": "delicate three-quarter profile at the same eye position as the default figure: dark upper lash, @ iris with a light pixel, soft blush, tiny mouth.",
+  "男": "calm male face of the age described above, delicate three-quarter profile at the same eye position as the default figure: dark upper lash, @ iris with a light pixel, slim jaw, tiny mouth."
+ },
+ "小格子": "the whole figure is only about @ squares tall, exactly as coarse as the left figure, so every single square stays clearly visible,",
+ "背面的手": "in the same pose as the left figure, seen from behind. An arm that hangs at the side stays visible at the side. Whatever the hands do in front of the body is hidden behind the torso: only the upper arm and elbow show there, and the plain back of the garment is where the hands would be."
+}

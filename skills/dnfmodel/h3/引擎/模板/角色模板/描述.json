@@ -1,0 +1,23 @@
+{
+ "外观": "",
+ "X": "",
+ "who": "",
+ "keep": "",
+ "背身": "",
+ "perf": "",
+ "no": "",
+ "衣摆": "",
+ "动作": {},
+ "说明": {
+  "写法": "都写英文，原样放进提示词。前五项必填，后面的空着就用职业自带的",
+  "外观": "照选中的定妆图写全：发型发色、眼睛、头饰、上衣、袖子、下装、手套、鞋、挂件。单侧的东西写 on her own left / right side",
+  "X": "She / He",
+  "who": "girl / young woman / man",
+  "keep": "每个姿势都不能变的东西：脸和头发的大小、衣服的样子和颜色、裙摆或大衣盖住哪里、单侧饰品在她自己的哪一侧。例：Her face, eyes, hair and costume keep the same design, size and colours as the reference in every pose. The skirt always covers the hips and thighs. Both hands are empty. Crisp edges, no haze. Family-friendly game sprite. 不要在这里写 screen-left / screen-right，人会跟着转身",
+  "背身": "从背后看得到什么，背身的段会自动加上。例：Whenever her back is turned she looks exactly like <Picture 2>: only the back of the head, no face, no eyes, and the back of the skirt is closed and hangs down over the hips.",
+  "perf": "控制视频里原版人物的样子。空着用职业自带的。人偶换过颜色就照控制图自己写",
+  "no": "原版人物身上不能带过来的东西。空着用职业自带的，新角色自己也有的会自动去掉",
+  "衣摆": "男神枪手穿长风衣时才写，例：the two long black coat tails。没有长摆就空着",
+  "动作": "{\"05段名\":\"英文描述\"}。空着用职业自带的。哪一段录错了，才在这里把那一段写细：朝向、每只手在哪、哪条腿在前，方向一律写 screen-left / screen-right"
+ }
+}

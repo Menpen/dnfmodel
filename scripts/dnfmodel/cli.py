@@ -73,9 +73,10 @@ def setup_outcome(r, agents=()):
                 "Skill 已装好，但环境变量 DNF_IMAGEPACKS2 指向的位置不对（见上面游戏客户端一项），不用让玩家重新发路径。")
         return 2, dict(kind="ask_game_dir", say=ASK_GAME_DIR), (
             f"Skill 已装好，但还没找到 DNF 游戏客户端。请对玩家说：「{ASK_GAME_DIR}」收到后运行 dnfmodel game --set <路径>。")
-    where = {"codex": "打开 Codex，输入 $dnfmodel 我要制作一个角色补丁", "claude": "打开 Claude Code，输入 /dnfmodel 我要制作一个角色补丁"}
-    howto = "；或".join(where[a] for a in agents if a in where) or "打开 Codex 或 Claude Code，输入 $dnfmodel 我要制作一个角色补丁"
-    return 0, dict(kind="start"), f"Skill 已装好，游戏客户端也找到了。可以开始了：{howto}"
+    example = "我想把女格斗家改成这个角色"
+    where = {"codex": f"在 Codex 输入 $dnfmodel {example}", "claude": f"在 Claude Code 输入 /dnfmodel {example}"}
+    howto = "，或".join(where[a] for a in agents if a in where) or "，或".join(where.values())
+    return 0, dict(kind="start"), f"Skill 已装好，游戏客户端也找到了。可以开始了。新开对话，发一张角色图，{howto}。"
 
 
 def cmd_setup(a):
@@ -1240,7 +1241,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup", "craft")
+COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup", "craft", "h3", "style", "draw", "occlusion")
 
 
 def main(argv=None):
